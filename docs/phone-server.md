@@ -105,7 +105,7 @@ Tap the gear on the Home screen. The settings are:
 |---|---|
 | **Movie folder** | Choose another folder. |
 | **Use all storage** | Read all folders on the phone (asks for **All files access**). |
-| **TMDB key** | Optional. A free personal key adds more poster choices. Without it, posters come from IMDb. |
+| **TMDB key** | Optional. A free personal key adds more poster choices. It also gives each movie its genre, which becomes its category (Horror, Sci-Fi...). Without it, posters come from IMDb and categories follow your folders. |
 | **Let them change posters** | Off by default (*Off: only this phone can*). Turn it on if other devices on your Wi-Fi may change posters. |
 | **Port** | Normally 8080. Use a number from 1024 to 65535. |
 

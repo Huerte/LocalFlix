@@ -87,6 +87,10 @@ The PC may be asleep, or it may have a new address.
 3. Allow the firewall (see above). The TV app finds the PC with a UDP message that the firewall can block. The rule is called `LocalFlix discovery`.
 4. Type the numbers address in the app by hand and press **Connect**. See [Android TV app](tv-app.md).
 
+### A movie is in the wrong category
+
+The category is the movie's first TMDB genre. To change it, open the poster picker for that movie and pick a different TMDB match. To go back to the folder, use **Back to automatic** (or pick an IMDb poster). Movies you have not picked a TMDB poster for still use their folder. See [Groups (categories)](library.md#groups-categories).
+
 ## Problems with playing movies
 
 ### The movie plays on the PC but not on the TV or phone

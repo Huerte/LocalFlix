@@ -57,6 +57,10 @@ class Ui(private val ctx: Context) {
         isClickable = true; setOnClickListener { onClick() }
     }
 
+    fun icon(res: Int) = ImageView(ctx).apply {
+        setImageResource(res); imageTintList = ColorStateList.valueOf(color(R.color.muted)); layoutParams = LinearLayout.LayoutParams(dp(18), dp(18))
+    }
+
     fun divider() = View(ctx).apply {
         setBackgroundColor(color(R.color.line))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
@@ -65,11 +69,15 @@ class Ui(private val ctx: Context) {
     fun sectionLabel(t: String) = text(t, 13f, color(R.color.muted), medium = true).apply { setPadding(dp(20), dp(26), dp(20), dp(6)) }
 
     /** A list row. [trailing] is a switch, or null for a plain chevron when [chevron] is set. */
-    fun row(title: String, summary: String = "", trailing: View? = null, chevron: Boolean = false, onClick: (() -> Unit)? = null): Row {
+    fun row(title: String, summary: String = "", trailing: View? = null, chevron: Boolean = false, icon: Int = 0, iconColor: Int = 0, onClick: (() -> Unit)? = null): Row {
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(64); setPadding(dp(20), dp(10), dp(16), dp(10))
         }
+        if (icon != 0) box.addView(ImageView(ctx).apply {
+            setImageResource(icon); imageTintList = ColorStateList.valueOf(if (iconColor != 0) iconColor else color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(18) }
+        })
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val t = text(title, 16f, color(R.color.text))
         val s = text(summary, 14f, color(R.color.muted)).apply { visibility = if (summary.isEmpty()) View.GONE else View.VISIBLE }
@@ -85,22 +93,24 @@ class Ui(private val ctx: Context) {
     }
 
     /** Top bar. With [back], a back arrow and the title; otherwise the logo and name, and an optional icon on the right. */
-    fun topBar(title: String, back: (() -> Unit)? = null, actionIcon: Int = 0, actionLabel: String = "", action: (() -> Unit)? = null): View {
+    fun topBar(title: String, back: (() -> Unit)? = null, actionIcon: Int = 0, actionLabel: String = "", action: (() -> Unit)? = null,
+               extraIcon: Int = 0, extraLabel: String = "", extra: (() -> Unit)? = null, extraTint: Int = 0): View {
         val bar = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(64); setPadding(dp(8), 0, dp(8), 0) }
-        fun iconButton(res: Int, label: String, click: () -> Unit) = ImageView(ctx).apply {
-            setImageResource(res); imageTintList = ColorStateList.valueOf(color(R.color.text)); contentDescription = label
+        fun iconButton(res: Int, label: String, tint: Int = 0, click: () -> Unit) = ImageView(ctx).apply {
+            setImageResource(res); imageTintList = ColorStateList.valueOf(if (tint != 0) tint else color(R.color.text)); contentDescription = label
             setPadding(dp(12), dp(12), dp(12), dp(12)); background = RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null, ColorDrawable(Color.WHITE))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)); isClickable = true; setOnClickListener { click() }
         }
         if (back != null) {
-            bar.addView(iconButton(R.drawable.ic_back, "Back", back))
+            bar.addView(iconButton(R.drawable.ic_back, "Back", click = back))
             bar.addView(text(title, 20f, color(R.color.text), medium = true).apply { setPadding(dp(8), 0, 0, 0) })
         } else {
             bar.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_logo); layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply { leftMargin = dp(12); rightMargin = dp(10) } })
             bar.addView(text(title, 20f, color(R.color.text), medium = true))
         }
         bar.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
-        if (actionIcon != 0 && action != null) bar.addView(iconButton(actionIcon, actionLabel, action))
+        if (extraIcon != 0 && extra != null) bar.addView(iconButton(extraIcon, extraLabel, extraTint, extra))
+        if (actionIcon != 0 && action != null) bar.addView(iconButton(actionIcon, actionLabel, click = action))
         return bar
     }
 }

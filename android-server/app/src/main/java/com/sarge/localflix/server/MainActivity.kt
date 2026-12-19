@@ -64,9 +64,9 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ layout
     private fun build(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(ui.topBar("LocalFlix", actionIcon = R.drawable.ic_sliders, actionLabel = "Settings") {
+        root.addView(ui.topBar("LocalFlix", actionIcon = R.drawable.ic_sliders, actionLabel = "Settings", action = {
             startActivity(Intent(this, SettingsActivity::class.java))
-        })
+        }, extraIcon = R.drawable.ic_coffee, extraLabel = "Support on Ko-fi", extra = { Links.open(this, Links.KOFI) }, extraTint = ui.color(R.color.accent)))
         stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(24)) }
         root.addView(ScrollView(this).apply {
             isFillViewport = true
@@ -74,10 +74,10 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         root.addView(ui.divider())
-        moviesRow = ui.row("Movies", chevron = true) { Folders.pick(this) }
+        moviesRow = ui.row("Movies", chevron = true, icon = R.drawable.ic_folder) { Folders.pick(this) }
         root.addView(moviesRow.view)
         root.addView(ui.divider())
-        batteryRow = ui.row("Keep running with the screen off", chevron = true) { askBattery() }
+        batteryRow = ui.row("Keep running with the screen off", chevron = true, icon = R.drawable.ic_battery) { askBattery() }
         root.addView(batteryRow.view)
         return root
     }

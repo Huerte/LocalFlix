@@ -28,26 +28,36 @@ class SettingsActivity : Activity() {
 
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         list.addView(ui.sectionLabel("Movies"))
-        folder = ui.row("Movie folder", chevron = true) { Folders.pick(this) }
+        folder = ui.row("Movie folder", chevron = true, icon = R.drawable.ic_folder) { Folders.pick(this) }
         list.addView(folder.view)
         if (Folders.label(prefs) != "All storage") {
             list.addView(ui.divider())
-            list.addView(ui.row("Use all storage", "For movies spread over several folders.", chevron = true) { useAll() }.view)
+            list.addView(ui.row("Use all storage", "For movies spread over several folders.", chevron = true, icon = R.drawable.ic_film) { useAll() }.view)
         }
 
         list.addView(ui.sectionLabel("Posters"))
-        tmdb = ui.row("TMDB key", chevron = true) { askTmdb() }
+        tmdb = ui.row("TMDB key", chevron = true, icon = R.drawable.ic_key) { askTmdb() }
         list.addView(tmdb.view)
 
         list.addView(ui.sectionLabel("Other devices"))
-        val sw = Switch(this).apply { isChecked = prefs.remoteAdmin; setOnCheckedChangeListener { _, on -> prefs.remoteAdmin = on } }
-        list.addView(ui.row("Let them change posters", "Off: only this phone can.", trailing = sw) { sw.toggle() }.view)
+        val sw = Switch(this).apply { isChecked = prefs.remoteAdmin }
+        val remote = ui.row("Let them change posters", "", trailing = sw, icon = R.drawable.ic_users) { sw.toggle() }
+        fun remoteText() = remote.setSummary(if (prefs.remoteAdmin) "On: anyone on your Wi-Fi can." else "Off: only this phone can.")
+        sw.setOnCheckedChangeListener { _, on -> prefs.remoteAdmin = on; remoteText() }
+        remoteText()
+        list.addView(remote.view)
 
         list.addView(ui.sectionLabel("Advanced"))
-        port = ui.row("Port", chevron = true) { askPort() }
+        port = ui.row("Port", chevron = true, icon = R.drawable.ic_wifi) { askPort() }
         list.addView(port.view)
 
-        list.addView(ui.text("LocalFlix Server $VERSION", 13f, ui.color(R.color.muted)).apply { setPadding(ui.dp(20), ui.dp(32), ui.dp(20), ui.dp(24)) })
+        list.addView(ui.sectionLabel("About"))
+        list.addView(ui.row("Buy me a coffee", "Support LocalFlix on Ko-fi", icon = R.drawable.ic_coffee, iconColor = ui.color(R.color.accent), trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.KOFI) }.view)
+        list.addView(ui.divider())
+        list.addView(ui.row("Made by Huerte", "Open source on GitHub", icon = R.drawable.ic_code, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.GITHUB) }.view)
+        list.addView(ui.divider())
+        list.addView(ui.row("LocalFlix Server $VERSION", "Posters from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.", icon = R.drawable.ic_info).view)
+        list.addView(android.view.View(this), LinearLayout.LayoutParams(1, ui.dp(24)))
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ui.topBar("Settings", back = { finish() }))
@@ -89,9 +99,9 @@ class SettingsActivity : Activity() {
 
     private fun askTmdb() {
         val e = input("Paste your key", prefs.tmdbKey ?: "")
-        AlertDialog.Builder(this, R.style.Dialog).setTitle("TMDB key").setMessage("Free at themoviedb.org. Adds more poster choices.").setView(e)
+        AlertDialog.Builder(this, R.style.Dialog).setTitle("TMDB key").setMessage("Optional. A free personal key adds more poster choices. It stays on this phone.").setView(e)
             .setPositiveButton("Save") { _, _ -> prefs.tmdbKey = e.text.toString(); show() }
-            .setNegativeButton("Cancel", null).also { if (prefs.tmdbKey != null) it.setNeutralButton("Remove") { _, _ -> prefs.tmdbKey = null; show() } }.show()
+            .setNegativeButton("Cancel", null).setNeutralButton("Get a free key") { _, _ -> Links.open(this, Links.TMDB_KEY) }.show()
     }
 
     private fun askPort() {

@@ -56,64 +56,83 @@
             android:indeterminate="true"
             android:visibility="gone" />
 
-        <EditText
-            android:id="@+id/connInput"
-            android:layout_width="460dp"
+        <Button
+            android:id="@+id/connRetry"
+            android:layout_width="wrap_content"
             android:layout_height="56dp"
             android:layout_marginTop="24dp"
-            android:background="@drawable/bg_input"
-            android:hint="http://192.168.1.10:8080"
-            android:imeOptions="actionGo"
-            android:importantForAutofill="no"
-            android:inputType="textUri"
-            android:maxLines="1"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:singleLine="true"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted"
-            android:textSize="20sp"
-            android:visibility="gone" />
+            android:background="@drawable/bg_btn"
+            android:minWidth="200dp"
+            android:stateListAnimator="@null"
+            android:text="Retry"
+            android:textAllCaps="false"
+            android:textColor="@color/btn_text"
+            android:textSize="20sp" />
 
-        <LinearLayout
+        <!-- A plain link, so a first-time user is not shown a form. It opens the address box below. -->
+        <TextView
+            android:id="@+id/connManualLink"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_link"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="16dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp"
+            android:text="Enter the address yourself  \u25BE"
+            android:textColor="@color/muted"
+            android:textSize="17sp" />
 
-            <Button
-                android:id="@+id/connRetry"
-                android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/connManualBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="460dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="Open LocalFlix on your PC or phone. The address is on its first screen, for example http://192.168.1.10:8080"
+                android:textColor="@color/muted"
+                android:textSize="15sp" />
+
+            <EditText
+                android:id="@+id/connInput"
+                android:layout_width="460dp"
                 android:layout_height="56dp"
-                android:background="@drawable/bg_btn"
-                android:minWidth="160dp"
-                android:stateListAnimator="@null"
-                android:text="Retry"
-                android:textAllCaps="false"
-                android:textColor="@color/btn_text"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_input"
+                android:hint="http://192.168.1.10:8080"
+                android:imeOptions="actionGo"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:maxLines="1"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:singleLine="true"
+                android:textColor="@color/text"
+                android:textColorHint="@color/muted"
                 android:textSize="20sp" />
 
             <Button
                 android:id="@+id/connConnect"
                 android:layout_width="wrap_content"
-                android:layout_height="56dp"
-                android:layout_marginStart="16dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
                 android:background="@drawable/bg_btn"
-                android:minWidth="160dp"
+                android:minWidth="200dp"
                 android:stateListAnimator="@null"
                 android:text="Connect"
                 android:textAllCaps="false"
                 android:textColor="@color/btn_text"
-                android:textSize="20sp"
-                android:visibility="gone" />
+                android:textSize="19sp" />
         </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="Tip: press the Menu key on the remote at any time to change the server."
-            android:textColor="@color/muted"
-            android:textSize="15sp" />
     </LinearLayout>
 </FrameLayout>

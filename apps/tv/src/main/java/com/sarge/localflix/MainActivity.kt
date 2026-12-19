@@ -37,6 +37,8 @@ import androidx.lifecycle.lifecycleScope
 import com.sarge.localflix.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -98,6 +100,7 @@ class MainActivity : FragmentActivity() {
         b.connVersion.text = "v${BuildConfig.VERSION_NAME}"
 
         b.connRetry.setOnClickListener { startFlow() }
+        b.connManualLink.setOnClickListener { setManualOpen(!manualOpen, focusInput = true) }
         b.connConnect.setOnClickListener { connectManual() }
         b.connInput.setOnEditorActionListener { _, _, _ -> connectManual(); true }
 
@@ -127,32 +130,10 @@ class MainActivity : FragmentActivity() {
             val saved = savedUrl()
             showConnect("Looking for LocalFlix ...", busy = true)
 
-            // Race: saved URL ping vs UDP broadcast. select{} picks the first non-null result.
-            var winnerUrl: String? = null
-            var winnerName: String? = null
-
-            val savedCheck = if (saved.isNotEmpty()) {
-                async(Dispatchers.IO) { if (checkServerQuick(saved)) saved else null }
-            } else null
-
-            val discoveryCheck = async(Dispatchers.IO) {
-                val found = Discovery.find(applicationContext)
-                if (found != null && checkServerQuick(found.url)) found else null
-            }
-
-            // Collect both; take whichever is non-null first. Since Discovery already has its own
-            // 2.5s internal deadline, and savedCheck has a 2s HTTP timeout, both finish close together.
-            // We prefer the saved URL (already known address) if it succeeds.
-            winnerUrl = savedCheck?.await()
-            if (winnerUrl == null) {
-                val found = discoveryCheck.await()
-                if (found != null) {
-                    winnerUrl = found.url
-                    winnerName = found.name.takeIf { it.isNotEmpty() }
-                }
-            } else {
-                discoveryCheck.cancel()
-            }
+            // Race the saved address against the automatic search. The first one that really answers wins.
+            val winner = findServer()
+            val winnerUrl: String? = winner?.first
+            val winnerName: String? = winner?.second
 
             if (winnerUrl != null) {
                 saveUrl(winnerUrl)
@@ -162,24 +143,39 @@ class MainActivity : FragmentActivity() {
                 return@launch
             }
 
-            val msg = if (saved.isEmpty())
-                "Could not find LocalFlix on your Wi-Fi.\nMake sure LocalFlix is running on the same network.\n\nType the address shown in the LocalFlix window."
-            else
-                "Cannot reach a LocalFlix server.\nIs LocalFlix running on the same Wi-Fi?\n\nPress Retry, or type a new address."
-            showConnect(msg, busy = false, manual = true, prefill = saved)
+            showConnect(notFoundMessage(), busy = false, searching = true, prefill = saved)
             startAutoRetry()
         }
     }
 
-    /** Finds the server without touching the screen: saved address and UDP discovery run concurrently. */
-    private suspend fun quietFind(): String? = coroutineScope {
+    /**
+     * Looks for the server two ways at the same time and returns the first that answers: the address we saved last time,
+     * and the automatic search on the Wi-Fi. Neither waits for the other, so a stale saved address costs nothing.
+     * Returns the address and, when the search found it, the computer's name.
+     */
+    private suspend fun findServer(): Pair<String, String?>? = coroutineScope {
         val saved = savedUrl()
-        val savedCheck = if (saved.isNotEmpty()) async(Dispatchers.IO) {
-            if (checkServerQuick(saved)) saved else null
-        } else null
-        val found = Discovery.find(applicationContext)
-        savedCheck?.await() ?: if (found != null && checkServerQuick(found.url)) found.url else null
+        val result = CompletableDeferred<Pair<String, String?>?>()
+        val pending = AtomicInteger(2)
+        fun finish(r: Pair<String, String?>?) {
+            if (r != null) result.complete(r) else if (pending.decrementAndGet() == 0) result.complete(null)
+        }
+        val jobs = listOf(
+            launch(Dispatchers.IO) {
+                finish(if (saved.isNotEmpty() && checkServerQuick(saved)) saved to null else null)
+            },
+            launch(Dispatchers.IO) {
+                val found = Discovery.find(applicationContext)
+                finish(if (found != null && checkServerQuick(found.url)) found.url to found.name.takeIf { it.isNotEmpty() } else null)
+            },
+        )
+        val r = result.await()
+        jobs.forEach { it.cancel() }
+        r
     }
+
+    /** Same search, without touching the screen. */
+    private suspend fun quietFind(): String? = findServer()?.first
 
     /**
      * The connect screen is already showing: keep looking for the laptop in the background and open LocalFlix by itself
@@ -188,12 +184,12 @@ class MainActivity : FragmentActivity() {
     private fun startAutoRetry() {
         autoJob?.cancel()
         autoJob = lifecycleScope.launch {
-            var wait = 6_000L
+            var wait = 2_000L
             while (true) {
                 delay(wait)
                 val url = quietFind()
                 if (url != null) { saveUrl(url); openWeb(url); return@launch }
-                wait = (wait * 3 / 2).coerceAtMost(20_000L)
+                wait = (wait * 3 / 2).coerceAtMost(6_000L)     // keeps looking for as long as this screen is open
             }
         }
     }
@@ -266,19 +262,35 @@ class MainActivity : FragmentActivity() {
     private fun showChangeServer() {
         startJob?.cancel()
         autoJob?.cancel()
-        showConnect("Enter the address shown in the LocalFlix window.", busy = false, manual = true, prefill = savedUrl())
+        showConnect("Press Retry to look for LocalFlix again,\nor enter its address below.", busy = false, manual = true, prefill = savedUrl())
     }
 
-    private fun showConnect(status: String, busy: Boolean, manual: Boolean = false, prefill: String = "") {
+    private fun notFoundMessage(): String =
+        "We cannot find LocalFlix yet.\nOpen LocalFlix on your PC or phone and press Start sharing.\nThis screen keeps looking by itself."
+
+    /** The address box is hidden behind a link, so a first-time user only sees Retry. */
+    private var manualOpen = false
+
+    private fun setManualOpen(open: Boolean, focusInput: Boolean = false) {
+        manualOpen = open
+        b.connManualBox.visibility = if (open) View.VISIBLE else View.GONE
+        b.connManualLink.text = if (open) "Hide the address box  \u25B4" else "Enter the address yourself  \u25BE"
+        if (open && focusInput) b.connInput.requestFocus()
+    }
+
+    /**
+     * [busy]: working on something now (spinner). [searching]: nothing found yet, but the screen keeps looking by itself
+     * (spinner too, and Retry stays the focused button). [manual]: open the address box, for the places that ask for one.
+     */
+    private fun showConnect(status: String, busy: Boolean, manual: Boolean = false, prefill: String = "", searching: Boolean = false) {
         b.webHolder.visibility = View.GONE
         b.connectPanel.visibility = View.VISIBLE
         b.connStatus.text = status
-        b.connProgress.visibility = if (busy) View.VISIBLE else View.GONE
-        b.connInput.visibility = if (manual) View.VISIBLE else View.GONE
-        b.connConnect.visibility = if (manual) View.VISIBLE else View.GONE
-        if (manual && prefill.isNotEmpty() && b.connInput.text.toString() != prefill) b.connInput.setText(prefill)
+        b.connProgress.visibility = if (busy || searching) View.VISIBLE else View.GONE
+        if (manual) setManualOpen(true) else setManualOpen(manualOpen)
+        if (prefill.isNotEmpty() && b.connInput.text.toString() != prefill) b.connInput.setText(prefill)
         // Focus something right away so the remote always has a target.
-        if (manual && !busy) b.connInput.requestFocus() else b.connRetry.requestFocus()
+        if (manual && !busy) b.connInput.requestFocus() else if (!b.connManualLink.isFocused && !b.connInput.isFocused && !b.connConnect.isFocused) b.connRetry.requestFocus()
     }
 
     private fun showWeb() {
@@ -374,7 +386,7 @@ class MainActivity : FragmentActivity() {
 
     private fun pageError(message: String) {
         pageFailed = true
-        showConnect(message, busy = false, manual = true, prefill = serverUrl)
+        showConnect("$message\nThis screen keeps looking by itself.", busy = false, searching = true, prefill = serverUrl)
         startAutoRetry()
     }
 

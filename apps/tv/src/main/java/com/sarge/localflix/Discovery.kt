@@ -20,14 +20,18 @@ data class FoundServer(val url: String, val name: String)
 /**
  * Finds the laptop automatically.
  *
- * The server (lf/server.py, start_discovery) listens on UDP port 50505. We broadcast the text
+ * The server (the Windows app, the phone app, or the Python server) listens on UDP port 50505. We send the text
  * LOCALFLIX_DISCOVER and it answers the sender with {"app":"LocalFlix","port":8080,"name":"<pc>"}.
  * The server's address is simply the address the answer came from.
+ *
+ * Broadcasts alone are not reliable: many routers, Wi-Fi power saving and Wi-Fi/Ethernet bridges drop them.
+ * So we ALSO send the same message straight to every address on our own network (a "sweep", about 254 tiny
+ * packets). A direct packet is never filtered like a broadcast, so the server is found either way.
  */
 object Discovery {
     private const val PORT = 50505
     private const val MESSAGE = "LOCALFLIX_DISCOVER"
-    private const val TOTAL_MS = 2500L      // how long we wait for an answer
+    private const val TOTAL_MS = 3000L      // how long we wait for an answer
     private const val RESEND_MS = 700L      // UDP can be lost, so ask again a few times
 
     suspend fun find(context: Context): FoundServer? = withContext(Dispatchers.IO) {
@@ -42,7 +46,7 @@ object Discovery {
             DatagramSocket().use { socket ->
                 socket.broadcast = true
                 socket.soTimeout = 300
-                val targets = broadcastTargets()
+                val targets = broadcastTargets() + sweepTargets()
                 val data = MESSAGE.toByteArray()
                 val buf = ByteArray(512)
                 val end = System.currentTimeMillis() + TOTAL_MS
@@ -77,6 +81,36 @@ object Discovery {
         } finally {
             try { lock?.release() } catch (e: Exception) { /* already released */ }
         }
+    }
+
+    /**
+     * Every other address on our own IPv4 network(s). Networks bigger than a /24 are cut to the /24 around us,
+     * so this is never more than 254 addresses per network.
+     */
+    private fun sweepTargets(): List<InetAddress> {
+        val out = LinkedHashSet<InetAddress>()
+        try {
+            for (nic in NetworkInterface.getNetworkInterfaces()) {
+                if (!nic.isUp || nic.isLoopback) continue
+                for (ia in nic.interfaceAddresses) {
+                    val me = ia.address as? Inet4Address ?: continue
+                    if (me.isLinkLocalAddress) continue
+                    val prefix = ia.networkPrefixLength.toInt().coerceIn(24, 30)
+                    val mask = (-1 shl (32 - prefix))
+                    val ip = me.address.fold(0) { acc, byte -> (acc shl 8) or (byte.toInt() and 0xFF) }
+                    val network = ip and mask
+                    val last = network or mask.inv()
+                    for (host in (network + 1) until last) {
+                        if (host == ip) continue
+                        val octets = byteArrayOf((host ushr 24).toByte(), (host ushr 16).toByte(), (host ushr 8).toByte(), host.toByte())
+                        out.add(InetAddress.getByAddress(octets))
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // keep whatever we have
+        }
+        return out.toList()
     }
 
     /** 255.255.255.255 plus the directed broadcast address of every active IPv4 network (Wi-Fi or Ethernet). */

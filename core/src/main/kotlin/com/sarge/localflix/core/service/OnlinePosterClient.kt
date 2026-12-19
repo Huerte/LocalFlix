@@ -9,8 +9,8 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * On-demand online poster search (IMDb suggestion feed + optional TMDB API key).
- * Only called when the user opens the poster picker so automatic guesses never overwrite local artwork.
+ * Online poster search (IMDb suggestion feed + optional TMDB API key). The picker uses [search] on demand;
+ * the automatic pipeline uses [bestTmdb] when a TMDB key is set, before falling back to local artwork.
  */
 object OnlinePosterClient {
     private const val UA = "LocalFlixServer/2.3"
@@ -60,6 +60,12 @@ object OnlinePosterClient {
         }
         return ranked.sortedBy { it.first }.map { it.second }
     }
+
+    /**
+     * The best TMDB match for a movie (first result with a poster), used by the automatic poster pipeline.
+     * Throws when TMDB cannot be reached, returns null when it simply has no match.
+     */
+    fun bestTmdb(title: String, year: Int?, key: String): PosterCandidate? = searchTmdb(title, year, key.trim()).firstOrNull()
 
     private fun searchTmdb(title: String, year: Int?, key: String): List<PosterCandidate> {
         fun query(withYear: Boolean): List<PosterCandidate> {

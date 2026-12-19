@@ -1,4 +1,4 @@
-"""Poster pipeline: local image -> embedded cover -> video frame grab."""
+"""Poster pipeline: TMDB poster (with a key and a connection), else local image -> embedded cover -> video frame grab."""
 from __future__ import annotations
 
 import json
@@ -6,6 +6,7 @@ import os
 import threading
 import time
 
+from . import online
 from .core import IMG_EXTS, cfg
 
 
@@ -25,6 +26,7 @@ class Posters:
         self._queue = []
         self._queued = set()
         self._cv = threading.Condition()
+        self._tmdb_paused_until = 0.0
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ---- public
@@ -238,10 +240,30 @@ class Posters:
                     return p
         return None
 
+    def _tmdb(self, m):
+        """Best TMDB poster, description and genres. False means "use the offline fallback" (no key, no internet, no match)."""
+        key = str(cfg.get("tmdb_key") or "").strip()
+        if not key or time.time() < self._tmdb_paused_until:
+            return False
+        try:
+            hit = online.best_tmdb(m["title"], m.get("year"), key)
+            if not hit or not self._save_image(m["id"], online.download_image(hit["full"])):
+                return False
+        except Exception:
+            self._tmdb_paused_until = time.time() + 60      # offline: do not wait on timeouts for every movie
+            return False
+        self.set_details(m["id"], hit.get("overview"), hit.get("genres"))
+        return True
+
     def _process(self, m):
         mid = m["id"]
         info = {"tried": time.time()}
         kind = None
+
+        if self._tmdb(m):
+            info["kind"] = "tmdb"
+            self._record(mid, info)
+            return
 
         probe = self.media.probe(m["full"]) if self.media.ffprobe else None
         dur = probe["duration"] if probe else None

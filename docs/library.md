@@ -29,7 +29,7 @@ Each group gets its own row on the Home page. It also appears in the **Category*
 
 A movie's group is its **genre** when LocalFlix knows it, and its **folder** when it does not.
 
-- **Genre (first choice).** LocalFlix learns the genre when you pick a TMDB poster for the movie in the poster picker. The first genre TMDB lists is used, for example Horror or Sci-Fi. This needs your own free TMDB key (Settings, **Posters**). IMDb posters carry no genre, and **Back to automatic** forgets it.
+- **Genre (first choice).** LocalFlix learns the genre when you pick a TMDB poster for the movie in the poster picker. The first genre TMDB lists is used, for example Horror or Sci-Fi. This needs your own free TMDB key (Settings, **Posters**). IMDb posters carry no genre, and **Back to automatic** forgets it. With a TMDB key, automatic posters are the best TMDB match too, so movies get their genre without picking. Without a key, no internet or no match, LocalFlix uses the movie's own artwork instead.
 - **Folder (fallback).** A movie with no genre uses the folder rules below. Every folder **directly inside** your movie folder becomes a group. Movies that are loose in the movie folder go into **Other**.
 
 You do not need to set anything. Until you pick a TMDB poster, LocalFlix follows your folders:

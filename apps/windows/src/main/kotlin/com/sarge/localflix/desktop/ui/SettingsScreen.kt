@@ -72,7 +72,7 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
             }
 
             Group("Posters") {
-                Setting("TMDB key", if (state.tmdbKeySet) "Set. The picker also shows posters from TMDB." else "Optional. Without it, posters come from IMDb and from the movie itself.") {
+                Setting("TMDB key", if (state.tmdbKeySet) "Set. Posters are matched on TMDB first, and the picker shows them too." else "Optional. Without it, automatic posters come from the movie itself.") {
                     LfButton(if (state.tmdbKeySet) "Change..." else "Add key...", { dialog = "tmdb" })
                 }
                 Hairline()

@@ -12,7 +12,8 @@ import java.util.concurrent.LinkedBlockingQueue
 
 /**
  * Automatic and manual poster management:
- * 1. Embedded video cover art, 2. Sidecar image next to movie, 3. Highest-detail sampled video frame.
+ * Automatic order: 0. TMDB poster, details and genres (only with a TMDB key and a connection),
+ * then the offline fallback: 1. embedded video cover art, 2. sidecar image next to the movie, 3. best sampled video frame.
  */
 class PosterRepository(
     dataDir: File,
@@ -22,6 +23,8 @@ class PosterRepository(
     private val imageCodec: ImageCodecPort,
     private val videoInspector: VideoInspectorPort,
     initialCustomIds: Set<String> = emptySet(),
+    /** The TMDB key, read each time so a key added later applies at once. Blank or null means no online lookup. */
+    private val tmdbKey: () -> String? = { null },
 ) {
     private val dir = File(dataDir, "posters").apply { mkdirs() }
     private val frameDir = File(cacheDir, "frames").apply { mkdirs() }
@@ -35,6 +38,7 @@ class PosterRepository(
     private val queued = ConcurrentHashMap.newKeySet<String>()
     private val queue = LinkedBlockingQueue<MovieItem>()
     private val durations = ConcurrentHashMap<String, Double>()
+    @Volatile private var tmdbPausedUntil = 0L
 
     init {
         customIds.addAll(initialCustomIds)
@@ -176,7 +180,26 @@ class PosterRepository(
         return candidates.filter { it.isFile }
     }
 
+    /** Tries the TMDB match for [movie]. False means "use the offline fallback" (no key, no internet, no match). */
+    private fun applyTmdb(movie: MovieItem): Boolean {
+        val key = tmdbKey()?.trim().orEmpty()
+        if (key.isEmpty() || System.currentTimeMillis() < tmdbPausedUntil) return false
+        return try {
+            val hit = OnlinePosterClient.bestTmdb(movie.title, movie.year, key) ?: return false
+            val bytes = OnlinePosterClient.downloadImage(hit.full)
+            if (!setImage(movie.id, bytes, byHand = false)) return false
+            setOverview(movie.id, hit.overview)
+            setGenres(movie.id, hit.genres)
+            true
+        } catch (_: Exception) {
+            // Offline or TMDB refused: stop trying for a minute so a big library is not slowed by timeouts.
+            tmdbPausedUntil = System.currentTimeMillis() + 60_000
+            false
+        }
+    }
+
     private fun processAutomatic(movie: MovieItem) {
+        if (applyTmdb(movie)) return
         val inspected = videoInspector.open(movie)
         try {
             inspected?.durationSeconds?.let { durations[movie.id] = it }

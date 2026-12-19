@@ -52,6 +52,7 @@ class DesktopServerController(
         storage = storage,
         imageCodec = JvmImageIoCodec(),
         videoInspector = ffmpeg,
+        tmdbKey = { config.tmdbKey },
     )
     private val progressStore = ProgressStore(DesktopPaths.dataDir)
     private val assets = DesktopAssetAdapter()

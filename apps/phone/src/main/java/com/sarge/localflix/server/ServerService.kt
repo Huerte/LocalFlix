@@ -58,6 +58,7 @@ class ServerService : Service() {
             imageCodec = AndroidImageCodec(),
             videoInspector = AndroidVideoInspector(this),
             initialCustomIds = legacyCustom,
+            tmdbKey = { prefs.tmdbKey },
         )
         val progress = ProgressStore(filesDir)
         val assets = AndroidAssetAdapter(this)

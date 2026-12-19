@@ -89,7 +89,7 @@ The PC may be asleep, or it may have a new address.
 
 ### A movie is in the wrong category
 
-The category is the movie's first TMDB genre. To change it, open the poster picker for that movie and pick a different TMDB match. To go back to the folder, use **Back to automatic** (or pick an IMDb poster). Movies you have not picked a TMDB poster for still use their folder. See [Groups (categories)](library.md#groups-categories).
+The category is the movie's first TMDB genre. To change it, open the poster picker for that movie and pick a different TMDB match. To go back to the folder, pick an IMDb poster. Without a TMDB key (or when TMDB has no match or there is no internet), a movie uses its folder. See [Groups (categories)](library.md#groups-categories).
 
 ## Problems with playing movies
 

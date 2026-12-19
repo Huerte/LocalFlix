@@ -1,6 +1,7 @@
 """On-demand online poster search (IMDb suggestion feed + optional TMDB key). Mirrors the app servers' OnlinePosterClient.
 
-Only called when someone opens the poster picker, so automatic guesses never overwrite local artwork.
+The picker uses search() on demand; the automatic poster pipeline uses best_tmdb() when a TMDB key is set,
+before falling back to the movie's own artwork.
 """
 from __future__ import annotations
 
@@ -73,6 +74,12 @@ def _search_imdb(title, year):
                               "full": img, "overview": (r.get("s") or "").strip(), "genres": []}))
     ranked.sort(key=lambda x: x[0])
     return [c for _, c in ranked]
+
+
+def best_tmdb(title, year, key):
+    """First TMDB match with a poster. Raises when TMDB cannot be reached, returns None when there is no match."""
+    found = _search_tmdb(title, year, (key or "").strip())
+    return found[0] if found else None
 
 
 def _search_tmdb(title, year, key):

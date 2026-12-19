@@ -4,18 +4,18 @@ The LocalFlix TV app shows the same LocalFlix page as the browser. It plays movi
 
 This guide is for **Android TV** and **Google TV**. Many Sony, TCL, Hisense, Philips and Xiaomi TVs use one of these, and so do the Chromecast with Google TV and the Nvidia Shield. Samsung and LG TVs do **not**. For those, use the TV browser. If you are not sure, look for the Google Play Store on your TV.
 
-The TV app is **optional**. You can also use the TV browser (see [Step 11 in the setup guide](setup-guide.md#step-11-open-localflix-on-a-tv)).
+The TV app is **optional**. You can also use the TV browser (see [Step 5 in the setup guide](setup-guide.md#step-5-open-localflix-on-a-tv)).
 
 It takes about 45 to 90 minutes the first time. You do it once.
 
 ## Before you start
 
-> **No laptop?** Sending the app to the TV needs a computer once (a laptop, or a friend's computer). A phone cannot do it. Ask someone with a computer to install the app once, or use the TV browser. The app then works with a phone server. See [Use an Android phone as the server](phone-server.md#step-11-open-localflix-on-a-tv).
+> **No laptop?** Sending the app to the TV needs a computer once (a laptop, or a friend's computer). A phone cannot do it. Ask someone with a computer to install the app once, or use the TV browser. The app then works with a phone server. See [Use an Android phone as the server](phone-server.md#step-6-open-localflix-on-a-tv).
 
 You need:
 
-- LocalFlix working on the laptop. Finish [the setup guide](setup-guide.md) up to Step 8 first.
-- The TV on the same Wi-Fi as the laptop.
+- LocalFlix working on the PC. Finish [the setup guide](setup-guide.md) up to Step 3 first (Windows app, sharing on, firewall allowed).
+- The TV on the same Wi-Fi as the PC or phone.
 - The address of your TV (you will find it in Part 2).
 - About 8 GB of free space on the laptop, **only** if you build the app yourself with Android Studio (Part 1, Way B). Downloading the ready app file (Way A) needs almost nothing.
 
@@ -147,16 +147,16 @@ The **LocalFlix** icon appears on the TV home screen.
 
 ## Part 4. First start of the TV app
 
-1. Make sure LocalFlix is running on the laptop.
+1. Make sure LocalFlix is sharing on the PC or phone.
 2. On the TV, open **LocalFlix**.
-3. The app first checks the address it saved. Then it looks for the laptop by itself. This takes about 2 seconds.
-4. If it finds the laptop, the LocalFlix page opens. You type nothing.
-5. If not, a screen asks for the address. Type the **Direct IP** shown in the laptop window, for example `192.168.1.10` (or `http://192.168.1.10:8080`). Press **Connect**.
-6. The app saves the address after the laptop answers.
+3. The app first checks the address it saved. Then it looks for the server by itself. This takes about 2 seconds.
+4. If it finds the server, the LocalFlix page opens. You type nothing.
+5. If not, a screen asks for the address. Type the address shown on the Home screen of the LocalFlix app (Windows or phone), for example `192.168.1.10` (or `http://192.168.1.10:8080`). Press **Connect**.
+6. The app saves the address after the server answers.
 
-If the laptop is off, or the address is wrong, a friendly screen with **Retry** shows. It does not show an ugly browser error. Turn on LocalFlix on the laptop and press **Retry**.
+If the PC is off, or the address is wrong, a friendly screen with **Retry** shows. It does not show an ugly browser error. Start sharing in LocalFlix and press **Retry**.
 
-### Change the laptop address later
+### Change the server address later
 
 - Press the **Menu** key on the remote (any time), or
 - open **Settings** (the sliders icon at the top right) and choose **Change TV server...**
@@ -170,12 +170,12 @@ Choose the LocalFlix logo or the **Home** tab: the app looks for new movies, so 
 | Arrow keys | Move the blue ring | Left or Right: go back or forward 10 seconds (hold for bigger steps). Up or Down: show the controls, then move between the time bar and the buttons. |
 | OK | Open the movie or button | Controls hidden: pause or play. Controls shown: press the chosen button. |
 | Back | Close the search list, a window or a screen. On the Home screen it closes the app. | Closes the Subtitles or Audio list, then hides the controls, then closes the player. |
-| Menu | Change the laptop address | |
+| Menu | Change the server address | |
 | Media keys | | Play, Pause, Play/Pause, Rewind, Fast-forward, Next, Previous, Stop |
 
 In the player, the **Subtitles** and **Audio** buttons open a list. Subtitles stay off until you choose one. The app remembers your choice. See [Subtitles](subtitles.md) for size, position and delay.
 
-**Movies that the TV cannot play** (for example some AVI files, or HEVC without hardware help): if ffmpeg is installed on the laptop (Step 4 of the setup guide), the app says "Converting for this TV..." and plays a converted movie. Jumping forward or back takes a moment in a converted movie, because it starts again. Without ffmpeg, a clear message appears.
+**Movies that the TV cannot play** (for example some AVI files, or HEVC without hardware help): the Windows app and the phone app include ffmpeg, so the app says "Converting for this TV..." and plays a converted movie. Jumping forward or back takes a moment in a converted movie, because it starts again. If the server has no ffmpeg (the old Python server without it), a clear message appears.
 
 **Where you stopped** is saved. The app offers it next time. When a movie in a folder ends, an **Up next** question appears.
 
@@ -195,7 +195,7 @@ Use this list after you install the app. It checks that everything works.
 6. OK on a movie opens its details. OK on **Play** starts the player.
 7. In the player: Left and Right jump, OK pauses, Up and Down show the controls. The controls hide after about 4 seconds.
 8. Back, in the player: first the list closes, then the controls hide, then the player closes. Back, in the pages: first a window closes, then the screen before, and on Home the app closes.
-9. Play an AVI or HEVC file: the app says "Converting for this TV..." (needs ffmpeg). Without ffmpeg, a clear message appears.
+9. Play an AVI or HEVC file: the app says "Converting for this TV..." (needs ffmpeg). If the server has no ffmpeg (the old Python server without it), a clear message appears.
 10. Subtitles: choose Off, then one track, then another. Audio: choose another track (in a converted movie it starts again).
 11. Stop a movie halfway and open it again: it continues from there. After the last file in a folder, **Up next** appears (OK plays it).
 12. After the player closes, the blue ring is on the movie you came from.

@@ -14,15 +14,15 @@ You do not need to know about computers. Follow the steps in order. Take your ti
 
 | Do NOT use this | Why | What to do instead |
 |---|---|---|
-| [Step 8 of the setup guide](setup-guide.md#step-8-give-the-laptop-an-address-that-does-not-change), **Way A** (ask the router to keep the address) | A hotspot has no router page. You cannot reserve an address. | Read the address again each time (see [Find the address](#find-the-address-of-the-server)). |
-| Step 8, **Way B** (fixed address typed on the laptop) | The hotspot chooses its own numbers. A number you type may not fit, and then the laptop has no connection. It may also break your normal Wi-Fi later. | Do not use it with a hotspot. |
+| Asking the router to keep the address (see [Give the PC an address that does not change](setup-guide.md#give-the-pc-an-address-that-does-not-change)) | A hotspot has no router page. You cannot reserve an address. | Read the address again each time (see [Find the address](#find-the-address-of-the-server)). |
+| A fixed address typed in Windows network settings | The hotspot chooses its own numbers. A number you type may not fit, and then the PC has no connection. It may also break your normal Wi-Fi later. | Do not use it with a hotspot. |
 | `http://localflix.local:8080` on Android phones and Android TVs | Android does not understand names that end in `.local`. | Use the numbers address. |
-| The TV auto-start helper (`tv_monitor.py`, [Start LocalFlix by itself](tv-autostart.md)) | It is built around one **home Wi-Fi name** and a TV address that stays the same. A hotspot changes both, and I did not make or test the helper for it. | Start LocalFlix by hand. |
+| **Start with the TV** in the Windows app ([Start LocalFlix by itself](tv-autostart.md)) | It is built around one **home Wi-Fi name** and a TV address that stays the same. A hotspot changes both. | Start sharing by hand. |
 | Being on **two Wi-Fi networks at the same time** | Most phones cannot join a Wi-Fi and share a hotspot at the same time. | Choose one. |
-| Seeing posters from the internet | Online poster lookup needs internet. | Add `--no-online` when you start LocalFlix. |
+| Seeing posters from the internet | Online poster lookup needs internet. | LocalFlix still works. Posters from the internet just do not load. Pick a poster **From the movie** instead. |
 | Setting the same fixed address "once and forever" | The hotspot may give different numbers each day. | Always check the address before you watch. |
 
-Everything else (Python, ffmpeg, the firewall step on Windows, the wake lock on a phone) works as in the normal guides.
+Everything else (the firewall step on Windows, keeping the phone running) works as in the normal guides.
 
 ## Choose your setup
 
@@ -30,14 +30,14 @@ Pick **one** of these. Each one has its own steps below.
 
 | | Server (keeps the movies) | Hotspot (makes the Wi-Fi) | Watch on | Good for |
 |---|---|---|---|---|
-| **A** | Windows laptop | Phone | TV, other phones | You have a laptop but no router |
-| **B** | Android phone (Termux) | The **same phone** | TV, other phones | You have only one phone. Simplest. |
-| **C** | Android phone (Termux) | **Another** phone | TV, other phones | The server phone is busy or you have two phones |
+| **A** | Windows PC | Phone | TV, other phones | You have a PC but no router |
+| **B** | Android phone (LocalFlix app) | The **same phone** | TV, other phones | You have only one phone. Simplest. |
+| **C** | Android phone (LocalFlix app) | **Another** phone | TV, other phones | The server phone is busy or you have two phones |
 
 Picture of setup B (the simplest):
 
 ```
-[Android phone]  Hotspot is ON. LocalFlix runs in Termux. The movies are here.
+[Android phone]  Hotspot is ON. The LocalFlix app runs here. The movies are here.
       |
       |  the phone's own Wi-Fi
       |
@@ -78,48 +78,26 @@ Then check the options on the same page:
 
 Now follow **your** setup below.
 
-## Setup A. Windows laptop + phone hotspot
+## Setup A. Windows PC + phone hotspot
 
-1. Do **Steps 1 to 7 and 9** of the [setup guide](setup-guide.md) as normal (Python, LocalFlix, ffmpeg, movie folder, firewall, sleep). You can do these steps **before** you use the hotspot, with your normal internet.
-2. **Skip Step 8** of the setup guide. (It does not work with a hotspot.)
-3. Turn on the hotspot on the phone (Step 1 above).
-4. On the laptop, click the Wi-Fi icon. Join the hotspot.
-5. Connect the TV or other phone to the hotspot (Step 2 above).
-6. On the laptop, open **PowerShell in the LocalFlix folder** (see [B in the setup guide](setup-guide.md#b-open-powershell-in-the-localflix-folder)). Start LocalFlix:
+1. Do **Steps 1 to 3** of the [setup guide](setup-guide.md) as normal (install the Windows app, choose the movie folder, allow the firewall). You can do these **before** you use the hotspot, with your normal internet.
+2. Turn on the hotspot on the phone (Step 1 above).
+3. On the PC, click the Wi-Fi icon. Join the hotspot.
+4. Connect the TV or other phone to the hotspot (Step 2 above).
+5. On the PC, open **LocalFlix** and click **Start sharing**.
+6. Read the address on the Home screen, for example `http://192.168.43.101:8080`. **The number is new each time you join a hotspot, so read it each time.**
+7. On the TV or other phone, type that address.
 
-```powershell
-py localflix.py
-```
-
-If there is no internet on the hotspot (mobile data is off), use this instead:
-
-```powershell
-py localflix.py --no-online
-```
-
-7. Read the **Direct IP** line in the LocalFlix window. On a laptop, this line is usually right. For example `http://192.168.43.101:8080`. **The number is new each time you join a hotspot, so read it each time.**
-8. On the TV or other phone, type that address.
-
-If Windows shows a window that says it blocked some features of Python, click **Allow access**. If the TV gets `ERR_CONNECTION_REFUSED`, do [Step 7 of the setup guide](setup-guide.md#step-7-let-phones-and-tvs-connect) again. It still applies, also on a hotspot.
-
+If Windows asks about the firewall, click **Allow access**. If the TV gets `ERR_CONNECTION_REFUSED`, do [Step 3 of the setup guide](setup-guide.md#step-3-allow-the-firewall) again. It still applies, also on a hotspot.
 
 ## Setup B. Android phone is the server AND the hotspot
 
-This is the simplest setup if you have only one phone. First finish [the phone server guide](phone-server.md) up to **Step 8**. You can do those steps with your normal Wi-Fi or mobile data. Then:
+This is the simplest setup if you have only one phone. First do **Steps 1 and 2** of [the phone server guide](phone-server.md) (install the app, choose the movie folder) and **Step 4** (keep running). You can do those with your normal Wi-Fi or mobile data. Then:
 
 1. Turn on the hotspot (Step 1 above).
 2. Connect the TV or other phone to the hotspot (Step 2 above).
-3. Open **Termux** on the server phone. Type:
-
-```
-termux-wake-lock
-cd ~/LocalFlix-Server
-python localflix.py --movies "$HOME/storage/shared/Movies" --no-browser --no-online
-```
-
-Use your own movie folder name instead of `Movies`. Take away `--no-online` if mobile data is on and you want posters from the internet.
-
-4. Find the address (see [Find the address of the server](#find-the-address-of-the-server)). **Do not trust the Direct IP line.** On a phone that makes a hotspot, it may show `127.0.0.1` or a mobile data number that does not work.
+3. Open **LocalFlix** on the server phone and tap the red **Play** button.
+4. Find the address (see [Find the address of the server](#find-the-address-of-the-server)). **Do not trust the address in the app when the phone is the hotspot.** It may show a mobile data number that does not work. If the app says **No Wi-Fi found**, that is normal for a hotspot. The sharing still works.
 5. On the TV or other phone, type the address, for example `http://192.168.43.1:8080`.
 
 The server phone is also the hotspot, so **the server address is the address of the hotspot itself.** It is often the same each time on the same phone, but this is **not guaranteed**. Check it before you watch.
@@ -133,25 +111,18 @@ Use this if the server phone should not be the hotspot (for example, the other p
 1. On **phone 2**, turn on the hotspot (Step 1 above).
 2. On the **server phone** (phone 1), join the hotspot. Open **Settings**, **Wi-Fi**, pick the hotspot name, type the password.
 3. Connect the TV or other devices to the hotspot of phone 2 (Step 2 above).
-4. On the server phone, open Termux. Start LocalFlix as in the phone guide:
-
-```
-termux-wake-lock
-cd ~/LocalFlix-Server
-python localflix.py --movies "$HOME/storage/shared/Movies" --no-browser --no-online
-```
-
+4. On the server phone, open **LocalFlix** and tap the red **Play** button.
 5. Find the address (next part). The server phone gets a new address from the hotspot. It may change every time. Check it each time.
 
 **Both phones need power.** Keep both plugged in. Phone 2 must stay awake and keep the hotspot on. Turn off its **auto hotspot off** setting.
 
 ## Find the address of the server
 
-The Direct IP line may be wrong on a phone. Use one of these ways. They are the real address.
+The address shown in the app may be wrong on a phone that makes a hotspot. Use one of these ways. They are the real address.
 
-### Way 1. Server phone is on a Wi-Fi (setups A and C, or a phone on the router)
+### Way 1. Server is on a Wi-Fi (setups A and C, or a phone on the router)
 
-1. On the server device, open **Settings**, **Wi-Fi**.
+1. On the server phone, open **Settings**, **Wi-Fi**. (On a Windows PC, read the address on the LocalFlix Home screen.)
 2. Tap the hotspot network (or the small gear icon).
 3. Find **IP address**. It looks like `192.168.43.57`.
 
@@ -170,8 +141,6 @@ http://192.168.43.1:8080
 
 (Use **your** number. Yours will be different.)
 
-You can also try in Termux: `pkg install net-tools`, then `ifconfig`. Look for a line `inet` with a number like `192.168...`. On new Android versions this may show nothing. If so, use Way 2 above.
-
 ## Step 3. Check that it works
 
 1. On the **server**, check that LocalFlix is running.
@@ -183,12 +152,12 @@ You can also try in Termux: `pkg install net-tools`, then `ifconfig`. Look for a
 ### TV app
 
 - If you use the LocalFlix TV app: it tries its saved address first, and then it looks for the server by itself. A hotspot changes the address, so the saved address often stops working. The automatic search **may** find the server, but I have not tested this on a hotspot. If it does not, type the new address in the app and press **Connect**.
-- Making the TV app file needs a computer. See [Android TV app](tv-app.md). With no laptop, use the TV browser.
+- Making the TV app file needs a computer. See [Android TV app](tv-app.md). With no PC, use the TV browser.
 
 ## Keep it working while you watch
 
 - Keep the server device **plugged in**. The hotspot and the server both use a lot of battery.
-- On the phone, turn off battery saving for **Termux** (and keep the wake lock on). See [Step 8 of the phone guide](phone-server.md#step-8-keep-the-phone-awake).
+- On the phone, set battery use for **LocalFlix** to **Unrestricted**, and tap **Keep running with the screen off**. See [Step 4 of the phone guide](phone-server.md#step-4-keep-the-phone-running).
 - Turn off **auto hotspot off** (Step 1). If the hotspot switches off, the TV loses LocalFlix.
 - Keep the phone cool. A phone that is a hotspot **and** a server gets hot. Take off the case. Do not put it in the sun.
 - Do not turn off the phone Wi-Fi or hotspot while you watch.
@@ -199,11 +168,11 @@ You can also try in Termux: `pkg install net-tools`, then `ifconfig`. Look for a
 Try these in order:
 
 1. All devices are on the **same hotspot**. Not on a different Wi-Fi.
-2. LocalFlix is running on the server. On the server itself, `http://localhost:8080` must open. If it does not, LocalFlix is not running.
+2. Sharing is on. The app shows **Stop sharing** (Windows) or the notification **LocalFlix is running** (phone). On the server itself, `http://localhost:8080` must open.
 3. The address is right. Read it again (see [Find the address of the server](#find-the-address-of-the-server)).
 4. The address starts with `http://` and ends with `:8080` (or your port number).
 5. On the server phone, turn off any **VPN** app.
-6. On a laptop server: do [Step 7 of the setup guide](setup-guide.md#step-7-let-phones-and-tvs-connect).
+6. On a Windows PC server: do [Step 3 of the setup guide](setup-guide.md#step-3-allow-the-firewall).
 7. Turn the hotspot off, wait 10 seconds, turn it on. Join the devices again. Read the address again.
 8. Look in the hotspot settings for a switch like **Isolate clients**, **AP isolation** or **Allow devices to see each other**. If there is one, set it so that devices **can** see each other.
 
@@ -218,14 +187,14 @@ If still nothing connects, your phone may **block devices from seeing each other
 | Address with numbers, typed by hand | **Works** |
 | Reserved or fixed address | **Does not work** (no router page) |
 | Name `localflix.local` | **Does not work** on Android. Only some iPhones and Macs. |
-| TV auto-start helper | **Does not work** |
+| **Start with the TV** | **Does not work** |
 | TV app automatic search | Maybe (I have not tested it) |
-| Online posters | Only with internet. Without internet, add `--no-online`. |
+| Online posters | Only with internet. Without internet, pick a poster **From the movie**. |
 
 ## What to read next
 
-- [Use an Android phone as the server](phone-server.md): no laptop.
-- [Complete setup guide](setup-guide.md): for a Windows laptop.
+- [Use an Android phone as the server](phone-server.md): no PC.
+- [Complete setup guide](setup-guide.md): for a Windows PC.
 - [Fixes for common problems](troubleshooting.md): when something does not work.
 
 LocalFlix is for personal use on your own network.

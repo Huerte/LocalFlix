@@ -16,7 +16,7 @@ Movies\subtitle\
 
 Subtitles that are **inside** the movie file are listed too.
 
-By default, LocalFlix looks for a folder called `subtitle` inside your movie folder. To use another folder, open **Settings** in LocalFlix on the laptop, type the folder address, and click **Save & Rescan**. Or start LocalFlix with `--subtitles "D:\Subs"`.
+By default (**Automatic**), LocalFlix looks next to each movie and in a folder called `subtitle` inside your movie folder. To use another folder, open **Settings** in the LocalFlix Windows app, find **Subtitle folder**, and click **Change...**. Click **Automatic** to go back. (The old Python server uses `--subtitles "D:\Subs"`.)
 
 ## Turn on a subtitle
 
@@ -51,8 +51,8 @@ Open **Subtitles**, then **Appearance and timing**. You can change:
 ## Subtitles not found?
 
 1. Check that the file is in the subtitle folder, and that its type is one of the types above.
-2. Check that the subtitle folder address in **Settings** is right.
-3. Click **Save & Rescan** in **Settings**.
+2. Check **Subtitle folder** in **Settings**.
+3. Click **Rescan** in LocalFlix.
 4. Choose the file by hand: **Subtitles**, then **Browse subtitle folder**.
 
 More help: [Fixes for common problems](troubleshooting.md).

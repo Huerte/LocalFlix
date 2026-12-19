@@ -16,7 +16,7 @@ apps/windows/    Windows app (Compose Desktop)          Gradle module :windows
 apps/phone/      Android phone-as-server app            Gradle module :phone
 apps/tv/         Android TV app (the remote-friendly client)   Gradle module :tv
 web/             the web player every server serves (HTML, CSS, JS)
-python-server/   Python command-line server for Linux, macOS and Termux
+python-server/   Python command-line server for Linux and macOS (a second copy of the server: port changes by hand)
 testdata/        title and subtitle examples that every parser must pass
 docs/            guides for people who use LocalFlix
 ```

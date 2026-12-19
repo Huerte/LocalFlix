@@ -71,16 +71,16 @@ You need two things: something that **keeps the movies** (a Windows laptop or an
 2. Install it on your Android TV (steps in the [TV app guide](docs/tv-app.md)).
 3. Open it. It finds the server on its own.
 
-Every step with pictures-in-words, for people who have never done this: [setup guide](docs/setup-guide.md). Running from source, or a developer? Read [CONTRIBUTING.md](CONTRIBUTING.md).
+Every step in plain words, for people who have never done this: [Windows setup guide](docs/setup-guide.md) and [phone setup guide](docs/phone-server.md). Running from source, or a developer? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How to use it
 
-1. Start the server (laptop menu, or the red Play button on the phone).
+1. Start the server: click the red Play button in the Windows app, or tap it in the phone app.
 2. Open LocalFlix on the TV. Pick a movie and press OK.
 3. In the player: **Left / Right** to skip (hold to scrub), **OK** to pause, **Up** for subtitles, audio and picture size.
-4. Add movies by copying files into the movies folder. They show up after a refresh.
+4. Add movies by copying files into the movies folder. Click **Rescan** (or press **F5**) in the Windows app, or open the phone app again, and they show up.
 
-More: [library](docs/library.md) · [subtitles](docs/subtitles.md) · [phone server](docs/phone-server.md) · [start with the TV](docs/tv-autostart.md) · [hotspot](docs/hotspot.md) · [troubleshooting](docs/troubleshooting.md)
+More: [Windows setup](docs/setup-guide.md) · [library](docs/library.md) · [subtitles](docs/subtitles.md) · [phone server](docs/phone-server.md) · [start with the TV](docs/tv-autostart.md) · [hotspot](docs/hotspot.md) · [troubleshooting](docs/troubleshooting.md)
 
 > [!IMPORTANT]
 > LocalFlix is for files you own. It does not download or share movies, and it is only reachable from your own Wi-Fi. Do not expose it to the internet.

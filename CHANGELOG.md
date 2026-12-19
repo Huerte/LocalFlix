@@ -5,7 +5,6 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 ## [Unreleased]
 
 
-
 ## [2.3.0] - 2026-12-19
 
 ### Added
@@ -28,6 +27,11 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - TV player: the seek bar thickens and shows a dot and a time bubble when it has focus (the big white frame is gone). Holding Left or Right now moves smoothly and faster the longer you hold, and the picture follows when you let go
 - The server start screen is short and plain: the address for phones and TVs, the movie count, and hints only when something is missing
 - Removed the QR page (`/qr`) and the QR button: it needed the internet and often showed a wrong address
+
+### Documentation
+- The setup guide is now for the Windows app (install, choose folder, allow the firewall, shortcuts, tray, tips). The Python steps moved to a short "Python server (advanced)" part
+- The phone guide is now for the phone app (install the APK, choose the folder, tap Play, keep it running). The Termux steps are a short note at the end
+- Updated the troubleshooting, hotspot, library, subtitles, TV app, auto-start and security pages, and the README, to match the apps' real buttons and screens
 
 ### Fixed
 - TV: after the page redraws or a dialog closes, the first key press returns to the card you were on instead of jumping to the top of the page

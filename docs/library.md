@@ -15,11 +15,13 @@ C:\Users\you\Videos\Movies\
 
 ## Choose the folder
 
-- When you start LocalFlix with `--movies`, it uses that folder: `py localflix.py --movies "D:\Films"`
-- Or open **Settings** in LocalFlix on the laptop, type the folder address, and click **Save & Rescan**.
-- If LocalFlix cannot find the folder, it asks you for the folder address when you start it. See [Step 6 in the setup guide](setup-guide.md#step-6-start-localflix).
+- **Windows app:** the first screen asks **Where are your movies?**. Click **Choose folder**. Later, open **Settings**, **Library**, and use **Change...** or **Another drive or folder** (movies on more than one drive show as one library).
+- **Phone app:** tap **Choose folder** on the Home screen, or **Settings**, **Movie folder**. **Use all storage** reads every folder on the phone.
+- LocalFlix only reads your files. It never moves, renames or changes them.
+- If it finds nothing, see [Fixes for common problems](troubleshooting.md#the-screen-says-no-movie-folder-yet-or-no-movies-found).
+- The old Python server takes the folder with `--movies "D:\Films"`.
 
-A folder called `subtitle` inside your movie folder is found by itself. You can choose another subtitle folder in Settings. See [Subtitles](subtitles.md).
+A folder called `subtitle` inside your movie folder is found by itself. You can choose another subtitle folder in **Settings** (**Subtitle folder**; **Automatic** puts it back). See [Subtitles](subtitles.md).
 
 ## Groups (categories)
 

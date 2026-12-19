@@ -1,31 +1,41 @@
-# Start LocalFlix by itself (Windows 11)
+# Start LocalFlix by itself (Windows)
 
-With this guide, you do not need to type `py localflix.py` every day. A small helper starts LocalFlix for you. It does this **only when both of these are true**:
+You do not have to open LocalFlix and click Play every day. LocalFlix can start sharing **by itself, when your TV turns on and joins your home Wi-Fi**. Away from home, nothing starts. Ever.
 
-1. your laptop is on your **home** Wi-Fi, and
-2. your **Android TV / Google TV** is on that same Wi-Fi.
+> This guide is for a Windows PC on a home Wi-Fi. It does not work on an Android phone, and it is not made for a phone hotspot. See [Use an Android phone as the server](phone-server.md) and [Use a phone hotspot](hotspot.md).
 
-Away from home, nothing starts. Ever.
+## The easy way: the Windows app
 
-> **This guide is only for a Windows 11 laptop on a home Wi-Fi.** It does not work on an Android phone, and it is not made for a phone hotspot. See [Use an Android phone as the server](phone-server.md) and [Use a phone hotspot](hotspot.md).
+You need the [LocalFlix Windows app](setup-guide.md) (version 2.3 or newer) and an Android TV or Google TV on the same Wi-Fi. No commands, no scripts.
 
-The helper is called the **TV monitor**. It runs hidden in the background. You will not see a window.
+1. Open LocalFlix. Go to **Settings**, then find **Start with the TV**.
+2. Turn on **Start sharing when the TV joins your home Wi-Fi**. The dialog says: *Only at home. Stops about 2 minutes after the TV turns off.*
+3. Fill in **Home Wi-Fi name**. Leave it empty on a cable connection. If you can, also fill in **Home router address (MAC)**, so a public Wi-Fi with the same name is ignored.
+4. Under **Devices on your network. Click your TV.**, wait for the scan and click your TV. This fills in **TV IP address**. You can also type the **TV MAC** (if its IP changes). Use **Scan again** if the TV is not in the list.
+5. Turn on **Start with Windows** in Settings, so LocalFlix opens quietly in the tray when you sign in. Also turn on **Keep running when the window is closed**.
 
-While the TV is using LocalFlix, the monitor also stops Windows from falling asleep on its own (see section 6).
+Now turn on the TV at home. Within about a minute, LocalFlix starts sharing. About 2 minutes after the TV is gone, it stops.
 
-**Before you start:** finish [the setup guide](setup-guide.md) (especially Step 7, the firewall). Your TV must be on the same Wi-Fi as the laptop.
+> **If it does not start:** check that the TV and the PC use the same Wi-Fi (not a guest network). Some routers stop devices from seeing each other (**AP isolation** or **client isolation**). Turn that off in the router. Then check that the firewall is allowed ([Step 3 of the setup guide](setup-guide.md#step-3-allow-the-firewall)).
 
-**How to run the commands:** every command below is typed in **PowerShell in the LocalFlix folder**. See [how to open it](setup-guide.md#b-open-powershell-in-the-localflix-folder).
+**Will this slow the PC?** The check is tiny. LocalFlix only uses real power while a movie is playing, and most of all when ffmpeg has to convert one. Movies that the TV plays directly (H.264/AAC in MP4 or MKV) are light.
 
-> "The TV is connected" means the laptop can see the TV on the Wi-Fi. Some TVs stay on the Wi-Fi when they are in standby (the screen is off). So LocalFlix may start even when the TV screen is off. This is harmless (see section 6).
+**To turn it off:** switch off **Start with the TV** and **Start with Windows** in Settings.
 
 ---
+
+# The Python server's TV monitor (advanced)
+
+Everything below is for people who still run the **Python server** (the `python-server` folder). It uses a small hidden helper called the **TV monitor**. The Windows app above does the same job without it.
+
+**Before you start:** the Python server must be set up (see [the Python server](setup-guide.md#the-python-server-advanced)). Open **PowerShell in the `python-server` folder** for every command below.
+
 
 ## 1. (Recommended) Give the TV an address that does not change
 
 Your router can give the TV a new address at any time. This guide finds the TV again if that happens, but it needs an extra scan. It is better to fix the address.
 
-1. On the laptop, open your router page in a browser (see Way A in [Step 8 of the setup guide](setup-guide.md#step-8-give-the-laptop-an-address-that-does-not-change)).
+1. On the laptop, open your router page in a browser (look for **Address Reservation** in your router page).
 2. Find the page for reserving an address. It may be called **DHCP reservation** or **Address reservation**.
 3. Reserve one address for the **TV**. You need the TV's address and its MAC address. Look for them in the TV's **Settings** (try **Network & Internet**, or **About**, then **Status**). You can also do section 2 first. Its list shows the address and the MAC address of the TV.
 
@@ -171,7 +181,7 @@ Want to manage sleep yourself? Set `"keep_awake": false` in `tv_monitor.json`, t
 |---|---|
 | `At home? no` while you are at home | Run `py tv_monitor.py --setup` again. If you use a cable at home, the Wi-Fi name is empty. Then the setup uses the router address, and that still works. |
 | `TV ... not found` but the TV is on | Is the TV on the same Wi-Fi (not a guest network)? Some routers stop devices from seeing each other (it is called "AP isolation" or "client isolation"). Turn that off in the router. |
-| LocalFlix starts, but the TV cannot connect | Do the firewall step: [Step 7 in the setup guide](setup-guide.md#step-7-let-phones-and-tvs-connect) (`py localflix.py firewall`). |
+| LocalFlix starts, but the TV cannot connect | Do the firewall step: [firewall step in the setup guide](setup-guide.md#step-3-allow-the-firewall) (`py localflix.py firewall`). |
 | Nothing happens, and the log says "No home network is set" | Run `py tv_monitor.py --setup`. |
 | The task shows `Running` but the TV is off | It ends about a minute after the TV leaves the network. If it stays `Running`, run `py tv_monitor.py --check`. If it says `TV ... FOUND`, the TV still answers on the network (many TVs do in standby). |
 | The task is `Ready` while you are home and the TV is on | It checks once a minute, so wait up to one minute. You can also right-click the task and choose **Run**. If it never starts, run `py tv_monitor.py --check` and read `tv_monitor.log`. |

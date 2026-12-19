@@ -57,7 +57,9 @@ jobs:
           cat > LocalFlix-Server/README.txt <<'TXT'
           LocalFlix CLI server
           ====================
-          Start here: https://github.com/Huerte/LocalFlix/blob/main/docs/setup-guide.md
+          This is the command-line server, for Linux, macOS and servers with no window.
+          On Windows, use LocalFlix-Windows-Setup.exe instead (no Python needed):
+          https://github.com/Huerte/LocalFlix/blob/main/docs/setup-guide.md
 
           Quick start (Python 3.10 or newer):
             python3 -m pip install -r requirements.txt

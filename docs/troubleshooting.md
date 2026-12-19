@@ -65,12 +65,6 @@ py localflix.py --port 8090
 
 Then use `8090` in the addresses on your phone and TV. If you think an old LocalFlix is running, see [section 8 of the auto-start guide](tv-autostart.md#8-after-you-update-localflix-restart-the-hidden-localflix).
 
-### `/qr` shows 404 or an error
-
-1. Stop LocalFlix (click its window, press **Ctrl+C**) and start it again. An old running copy does not know the new pages.
-2. Open `/qr` on the **laptop** first: `http://localhost:8080/qr`
-3. If `http://localhost:8080` itself shows an error (HTTP 500), update to the latest LocalFlix files.
-
 ## Problems when a phone or TV connects
 
 ### `ERR_CONNECTION_REFUSED`

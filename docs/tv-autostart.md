@@ -171,7 +171,7 @@ Want to manage sleep yourself? Set `"keep_awake": false` in `tv_monitor.json`, t
 |---|---|
 | `At home? no` while you are at home | Run `py tv_monitor.py --setup` again. If you use a cable at home, the Wi-Fi name is empty. Then the setup uses the router address, and that still works. |
 | `TV ... not found` but the TV is on | Is the TV on the same Wi-Fi (not a guest network)? Some routers stop devices from seeing each other (it is called "AP isolation" or "client isolation"). Turn that off in the router. |
-| LocalFlix starts, but the TV cannot connect | Do the firewall step: [Step 7 in the setup guide](setup-guide.md#step-7-let-phones-and-tvs-connect) (`py localflix.py --firewall`). |
+| LocalFlix starts, but the TV cannot connect | Do the firewall step: [Step 7 in the setup guide](setup-guide.md#step-7-let-phones-and-tvs-connect) (`py localflix.py firewall`). |
 | Nothing happens, and the log says "No home network is set" | Run `py tv_monitor.py --setup`. |
 | The task shows `Running` but the TV is off | It ends about a minute after the TV leaves the network. If it stays `Running`, run `py tv_monitor.py --check`. If it says `TV ... FOUND`, the TV still answers on the network (many TVs do in standby). |
 | The task is `Ready` while you are home and the TV is on | It checks once a minute, so wait up to one minute. You can also right-click the task and choose **Run**. If it never starts, run `py tv_monitor.py --check` and read `tv_monitor.log`. |

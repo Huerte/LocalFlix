@@ -41,12 +41,14 @@ You need Windows 10 or 11, Python 3.10 or newer, and ffmpeg (optional, but recom
 
 ```powershell
 py -m pip install -r requirements.txt
-py localflix.py --movies "D:\Films"
+py localflix.py
 ```
+
+That opens a menu: choose your movie folder, then **Start**. Arrow keys and Enter, nothing to memorise. To skip the menu, run `py localflix.py start`, or `py localflix.py --movies "D:\Films"` for one run with another folder. `py localflix.py --help` lists every option.
 
 If you cloned the repo instead of using the ZIP, run `cd server` first.
 
-LocalFlix prints a **Direct IP** address, for example `http://192.168.1.33:8080`. Open it on any device on the same Wi-Fi. If a phone or TV cannot connect, Windows is probably blocking it. See [Step 7 of the setup guide](docs/setup-guide.md#step-7-let-phones-and-tvs-connect).
+LocalFlix prints the address for your phone or TV, for example `http://192.168.1.33:8080`. Open it on any device on the same Wi-Fi. If a phone or TV cannot connect, Windows is probably blocking it. See [Step 7 of the setup guide](docs/setup-guide.md#step-7-let-phones-and-tvs-connect).
 
 ## Documentation
 
@@ -65,7 +67,7 @@ LocalFlix prints a **Direct IP** address, for example `http://192.168.1.33:8080`
 
 ```
 server/                   everything you need to run LocalFlix (this is what LocalFlix-Server.zip contains)
-  localflix.py            server entry point
+  localflix.py            server entry point and terminal menu
   lf/                     server code: library scan, posters, media, routes
   static/                 web interface (HTML, CSS, JS)
   requirements.txt        Python packages
@@ -86,3 +88,13 @@ Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIB
 ## License
 
 LocalFlix is free software under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+## Android phone server (no Termux)
+
+`android-server/` is a native Android app that turns a phone into the server: pick a folder, tap the logo, done. It has subtitles, automatic posters, and a poster picker (IMDb with no setup, TMDB with your own free key from [themoviedb.org](https://www.themoviedb.org/settings/api)). Open the folder in Android Studio to build it. The Termux route in the docs still works.
+
+## Credits and support
+
+Made by [Huerte](https://github.com/Huerte). If LocalFlix is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/huerte).
+
+Poster data: IMDb search suggestions and the TMDB API. This product uses the TMDB API but is not endorsed or certified by TMDB.

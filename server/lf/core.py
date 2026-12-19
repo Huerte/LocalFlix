@@ -32,6 +32,8 @@ class Config:
         "movies_dir": default_movies_dir(),
         "subtitle_dir": "",   # empty = use the "subtitle" folder inside the movie folder, if there is one
         "port": 8080,
+        "open_browser": True,        # open the library in the browser when the server starts
+        "remote_admin": False,       # let other devices change folder settings in the web page
     }
 
     def __init__(self):

@@ -88,12 +88,8 @@ def start_mdns(port):
         zc = Zeroconf()
         zc.register_service(info)
         return zc  # caller must keep a reference or it gets garbage-collected
-    except ImportError:
-        print("   (mDNS off: run  py -m pip install zeroconf  to enable localflix.local)")
-        return None
-    except Exception as exc:
-        print(f"   (mDNS could not start: {exc})")
-        return None
+    except Exception:
+        return None   # optional: without it, devices simply use the IP address
 
 
 
@@ -139,92 +135,6 @@ def create_app():
         r = send_from_directory(app.static_folder, "index.html")
         r.headers["Cache-Control"] = "no-cache"
         return r
-
-    @app.route("/qr")
-    def qr_page():
-        """Scan-to-connect page: shows QR code + direct URL so phones never need to type an IP."""
-        ips = lan_addresses()
-        # Prefer the real Wi-Fi IP over virtual adapter addresses
-        primary = next(
-            (ip for ip in ips
-             if not ip.startswith(("192.168.81.", "192.168.222.", "172.16.", "172.17.", "172.18."))),
-            ips[0]
-        )
-        url = f"http://{primary}:{cfg.port}"
-        local_url = f"http://localflix.local:{cfg.port}"
-        html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Connect to LocalFlix</title>
-  <style>
-    *{{box-sizing:border-box;margin:0;padding:0}}
-    body{{background:#0e1014;color:#eceef3;font-family:'Segoe UI',system-ui,sans-serif;
-          min-height:100vh;display:flex;flex-direction:column;align-items:center;
-          justify-content:center;padding:32px;text-align:center;gap:22px}}
-    h1{{font-size:2rem;font-weight:800;color:#4f8cff;letter-spacing:-.02em}}
-    .sub{{color:#a3abbb;font-size:1rem;max-width:420px;line-height:1.5}}
-    #qr-wrap{{background:#fff;padding:18px;border-radius:18px;
-               box-shadow:0 0 60px rgba(79,140,255,.35);display:inline-block}}
-    .methods{{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px}}
-    .method{{background:#1c2029;border:1px solid #2a2f3a;border-radius:14px;padding:16px 20px;text-align:left}}
-    .lbl{{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:#a3abbb;margin-bottom:6px;display:flex;align-items:center;gap:8px}}
-    .val{{font-family:Consolas,monospace;font-size:1rem;color:#4f8cff;word-break:break-all}}
-    .note{{font-size:.82rem;color:#727d90;margin-top:5px}}
-    .badge{{font-size:.68rem;padding:2px 8px;border-radius:999px;font-weight:700}}
-    .best{{background:rgba(0,196,140,.2);color:#00c48c}}
-    .ok{{background:rgba(79,140,255,.18);color:#4f8cff}}
-    a{{color:#4f8cff;text-decoration:none}}
-    a:hover{{text-decoration:underline}}
-    .back{{margin-top:8px}}
-    .back a{{font-size:.9rem;color:#a3abbb}}
-    .back a:hover{{color:#fff}}
-  </style>
-</head>
-<body>
-  <h1>LocalFlix</h1>
-  <p class="sub">Point your phone camera at the QR code to connect. No typing required.</p>
-  <div id="qr-wrap"><canvas id="qr"></canvas></div>
-  <div class="methods">
-    <div class="method">
-      <div class="lbl">Hostname <span class="badge ok">Apple / Windows</span></div>
-      <div class="val"><a href="{local_url}">{local_url}</a></div>
-      <div class="note">Works on iPhone/iPad, macOS and Windows. Most Android phones and Android TVs can NOT resolve .local names - use the IP below.</div>
-    </div>
-    <div class="method">
-      <div class="lbl">Direct IP address <span class="badge best">Android / TV / any</span></div>
-      <div class="val"><a href="{url}">{url}</a></div>
-      <div class="note">Use this if the hostname above does not connect. This IP may change when Wi-Fi reconnects.</div>
-    </div>
-  </div>
-  <p class="back"><a href="/">&larr; Back to LocalFlix</a></p>
-  <script>
-    const TARGET = {json.dumps(url)};
-    function fallback() {{
-      const img = document.createElement('img');
-      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(TARGET);
-      img.alt = TARGET; img.width = 220; img.height = 220;
-      document.getElementById('qr-wrap').innerHTML = '';
-      document.getElementById('qr-wrap').appendChild(img);
-    }}
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-    s.onload = () => {{
-      document.getElementById('qr-wrap').innerHTML = '';
-      try {{
-        new QRCode(document.getElementById('qr-wrap'), {{
-          text: TARGET, width: 220, height: 220,
-          colorDark: '#000000', colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        }});
-      }} catch(e) {{ fallback(); }}
-    }};
-    s.onerror = fallback;
-    document.head.appendChild(s);
-  </script>
-</body></html>"""
-        return Response(html, mimetype="text/html")
 
     # ------------------------------------------------------------------ api
     @app.route("/api/ping")

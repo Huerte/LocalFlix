@@ -61,13 +61,12 @@ The normal [setup guide](setup-guide.md) was written for a Windows laptop. **Som
 | Steps 1 to 4 of the setup guide (Python, ffmpeg, PATH, `C:\ffmpeg`) | They are for Windows. | Use **Steps 2 to 6** of this guide. |
 | The command `py` (for example `py localflix.py`) | `py` exists only on Windows. | Type `python` instead. |
 | PowerShell, "administrator" windows | These are Windows only. | Use the Termux window. |
-| Step 7 of the setup guide (firewall), `py localflix.py --firewall`, `fix_firewall.ps1` | Android has no firewall that blocks LocalFlix. `--firewall` only prints "only needed on Windows". | Skip. Nothing to do. |
+| Step 7 of the setup guide (firewall), `py localflix.py firewall`, `fix_firewall.ps1` | Android has no firewall that blocks LocalFlix. `--firewall` only prints "only needed on Windows". | Skip. Nothing to do. |
 | Step 8 of the setup guide (fixed address, Way A and Way B) | Windows only. Way A needs a router page. | See [Step 9 of this guide](#step-9-keep-the-address-from-changing-optional). |
 | Step 9 of the setup guide (stop sleeping) | Windows settings. | Use the wake lock in [Step 8 of this guide](#step-8-keep-the-phone-awake). |
 | The TV auto-start helper: `tv_monitor.py`, `install_tv_monitor_task.ps1`, the [Start LocalFlix by itself](tv-autostart.md) guide | It is for Windows 11 only. | Start LocalFlix by hand (see [Every day](#every-day-start-and-stop-localflix)). |
 | Folder addresses like `C:\Users\Anna\Videos` | Phones do not use `C:\`. | Use phone addresses like `~/storage/shared/Movies`. |
 | The name `http://localflix.local:8080` on Android phones and Android TVs | Android does not understand names that end in `.local`. | Use the numbers address, like `http://192.168.1.33:8080`. |
-| The QR page `/qr` | It needs the internet to draw the picture. It may also show a wrong address on a phone. | Type the address by hand. |
 | `--remote-admin` | Not needed, and it lets other devices change your settings. | Change settings on the server phone itself. |
 | Making the TV app file with Android Studio ([Android TV app, Part 1](tv-app.md)) | Android Studio needs a **computer**. A phone cannot do it. | Use the TV browser, or ask a friend with a laptop to make the app file once. See [Step 11](#step-11-open-localflix-on-a-tv). |
 | Letting the browser open by itself | A phone has no screen window for it. | Always add `--no-browser` when you start. |
@@ -373,8 +372,7 @@ After a few seconds you see a block of text like this:
 
 1. **`This computer`** means this phone. Open `http://localhost:8080` in the browser **on the server phone** to see your movies.
 2. **`Direct IP`** may be **wrong** on a phone. It may show `127.0.0.1`, or a strange number. A phone does not always know its own address. **Do not trust it.** Read the real address in Step 10.
-3. The lines about the **firewall**, `py localflix.py --firewall` and `.\fix_firewall.ps1` (and the line about **Administrator**) are for Windows. **Ignore them.**
-4. The line about the **QR** at `/qr` is **not** useful on a phone. **Ignore it.** (See the "does not work" list.)
+3. The lines about the **firewall**, `py localflix.py firewall` and `.\fix_firewall.ps1` (and the line about **Administrator**) are for Windows. **Ignore them.**
 
 Now check that it works. Open the phone browser (Chrome) and type this in the address box:
 
@@ -495,7 +493,6 @@ For example `http://192.168.1.33:8080`.
 | Address with numbers | `http://192.168.1.33:8080` | **Yes.** Use this. |
 | The server phone itself | `http://localhost:8080` | **Yes**, but only on the server phone. |
 | Name | `http://localflix.local:8080` | **No** on Android. Only some iPhones and Macs, and only if you installed `zeroconf`. Do not use it. |
-| QR code page `/qr` | `http://localhost:8080/qr` | **Do not use.** It needs internet and may show the wrong address. |
 
 ### Change settings
 

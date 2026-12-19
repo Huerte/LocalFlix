@@ -16,7 +16,6 @@ You do not need to know about computers. Follow the steps in order. Take your ti
 |---|---|---|
 | [Step 8 of the setup guide](setup-guide.md#step-8-give-the-laptop-an-address-that-does-not-change), **Way A** (ask the router to keep the address) | A hotspot has no router page. You cannot reserve an address. | Read the address again each time (see [Find the address](#find-the-address-of-the-server)). |
 | Step 8, **Way B** (fixed address typed on the laptop) | The hotspot chooses its own numbers. A number you type may not fit, and then the laptop has no connection. It may also break your normal Wi-Fi later. | Do not use it with a hotspot. |
-| The QR page `/qr` when there is **no internet** | The page loads the QR picture from the internet. With no internet, the picture does not appear. | Type the address by hand. |
 | `http://localflix.local:8080` on Android phones and Android TVs | Android does not understand names that end in `.local`. | Use the numbers address. |
 | The TV auto-start helper (`tv_monitor.py`, [Start LocalFlix by itself](tv-autostart.md)) | It is built around one **home Wi-Fi name** and a TV address that stays the same. A hotspot changes both, and I did not make or test the helper for it. | Start LocalFlix by hand. |
 | Being on **two Wi-Fi networks at the same time** | Most phones cannot join a Wi-Fi and share a hotspot at the same time. | Choose one. |
@@ -103,7 +102,6 @@ py localflix.py --no-online
 
 If Windows shows a window that says it blocked some features of Python, click **Allow access**. If the TV gets `ERR_CONNECTION_REFUSED`, do [Step 7 of the setup guide](setup-guide.md#step-7-let-phones-and-tvs-connect) again. It still applies, also on a hotspot.
 
-> **QR code on the laptop:** if the laptop has internet through the hotspot, `http://localhost:8080/qr` works. A phone can scan it. It uses a very small amount of data.
 
 ## Setup B. Android phone is the server AND the hotspot
 
@@ -219,7 +217,6 @@ If still nothing connects, your phone may **block devices from seeing each other
 | Internet | Not needed for movies |
 | Address with numbers, typed by hand | **Works** |
 | Reserved or fixed address | **Does not work** (no router page) |
-| QR page | Works **only with internet** |
 | Name `localflix.local` | **Does not work** on Android. Only some iPhones and Macs. |
 | TV auto-start helper | **Does not work** |
 | TV app automatic search | Maybe (I have not tested it) |

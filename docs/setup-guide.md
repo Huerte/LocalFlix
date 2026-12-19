@@ -359,7 +359,7 @@ cd "C:\Users\YourName\Documents\LocalFlix-Server"
 Type this and press Enter:
 
 ```powershell
-py localflix.py --firewall
+py localflix.py firewall
 ```
 
 > **You should see:** `Firewall rules added. Phones and TVs on your Wi-Fi can now connect.`
@@ -533,10 +533,8 @@ Keep the laptop plugged in while you watch. The screen can still turn off. That 
 | Way | What to type | iPhone, iPad, Mac, Windows | Android phone, Android TV |
 |---|---|---|---|
 | Direct IP | `http://192.168.1.10:8080` | Works | Works |
-| QR code | On the laptop, open `http://localhost:8080/qr`. Scan it with the phone camera. | Works | Works |
 | Name | `http://localflix.local:8080` | Works | Usually does not work |
 
-**The QR code way:** on the laptop, open `http://localhost:8080/qr`. You can also click the QR icon at the top right of LocalFlix. Scan the picture with your phone camera. It opens the right address. You type nothing.
 
 **Android shows `DNS_PROBE_FINISHED_NXDOMAIN` for the name?** Nothing is wrong with your setup. Android does not understand names that end in `.local`. Use the Direct IP address.
 
@@ -628,10 +626,9 @@ py localflix.py --no-browser
 py localflix.py --port 9090
 
 # Allow phones and TVs (PowerShell as administrator, one time)
-py localflix.py --firewall
+py localflix.py firewall
 powershell -ExecutionPolicy Bypass -File .\fix_firewall.ps1
 ```
 
-To show the QR code, open `http://localhost:8080/qr` on the laptop.
 
 LocalFlix is for personal use on your home network.

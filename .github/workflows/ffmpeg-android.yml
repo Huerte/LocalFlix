@@ -1,0 +1,50 @@
+# Builds ffmpeg for the LocalFlix phone app and stores it as a pre-release in this repository
+# (tag ffmpeg-android-<version>). The phone app's Gradle build downloads it from there and checks its SHA-256.
+#
+# Run it by hand (Actions > ffmpeg for Android > Run workflow) only when ffmpeg should be updated. After a run,
+# copy the printed SHA-256 into ffmpegAndroidSha256 in gradle.properties.
+# It is a pre-release and never "latest", so the app download links keep pointing at the real app release.
+
+name: ffmpeg for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "FFmpeg version (from ffmpeg.org/releases)"
+        default: "7.1.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      FFMPEG_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build tools
+        run: sudo apt-get update && sudo apt-get install -y nasm pkg-config zip
+
+      - name: Build ffmpeg for Android
+        run: bash tools/ffmpeg-android/build.sh
+
+      - name: Publish as a pre-release (never latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ffmpeg-android-$FFMPEG_VERSION"
+          ZIP="ffmpeg-android-$FFMPEG_VERSION.zip"
+          SHA="$(cut -d' ' -f1 "$ZIP.sha256")"
+          NOTES="Build input for the LocalFlix phone app, not an app release. FFmpeg $FFMPEG_VERSION for Android (arm64-v8a, armeabi-v7a), built from the official source by .github/workflows/ffmpeg-android.yml. GPL, see COPYING.GPLv3 inside. SHA-256: $SHA"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" "$ZIP.sha256" --clobber
+            gh release edit "$TAG" --notes "$NOTES" --prerelease --latest=false
+          else
+            gh release create "$TAG" "$ZIP" "$ZIP.sha256" --prerelease --latest=false \
+              --title "ffmpeg for Android $FFMPEG_VERSION (build input)" --notes "$NOTES"
+          fi
+          echo "::notice::ffmpegAndroidSha256=$SHA"

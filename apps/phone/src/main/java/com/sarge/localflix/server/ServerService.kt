@@ -71,6 +71,7 @@ class ServerService : Service() {
                 posters = posters,
                 progressStore = progress,
                 assets = assets,
+                transcoder = PhoneFfmpeg.transcoder(this, port),
             ).also { it.start(300_000, false) }
         } catch (e: Exception) {
             State.error = "Could not start on port $port: ${e.message}"

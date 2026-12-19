@@ -8,6 +8,7 @@ import com.sarge.localflix.core.domain.MovieItem
 import com.sarge.localflix.core.domain.TranscoderPort
 import com.sarge.localflix.core.domain.VideoInspectorPort
 import com.sarge.localflix.core.domain.VideoTrackInfo
+import com.sarge.localflix.core.media.FfmpegCommands
 import org.json.JSONObject
 import java.io.File
 import java.io.FilterInputStream
@@ -204,24 +205,9 @@ class FfmpegMediaAdapter(
     }
 
     companion object {
-        fun buildTranscodeCommand(ffmpeg: String, moviePath: String, startSec: Double, audioTrack: Int, copyVideo: Boolean): List<String> {
-            val cmd = ArrayList<String>()
-            cmd += listOf(ffmpeg, "-v", "error")
-            if (startSec > 0.0) {
-                cmd += listOf("-ss", String.format(Locale.US, "%.2f", startSec))
-            }
-            cmd += listOf("-i", moviePath, "-map", "0:v:0", "-map", "0:a:${audioTrack.coerceAtLeast(0)}?")
-            if (copyVideo) {
-                cmd += listOf("-c:v", "copy")
-            } else {
-                cmd += listOf("-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-vf", "scale='min(1920,iw)':-2,format=yuv420p")
-            }
-            cmd += listOf(
-                "-c:a", "aac", "-b:a", "160k", "-ac", "2",
-                "-sn", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "-",
-            )
-            return cmd
-        }
+        /** Same tolerant command as the phone app (see core FfmpegCommands), at desktop quality. */
+        fun buildTranscodeCommand(ffmpeg: String, moviePath: String, startSec: Double, audioTrack: Int, copyVideo: Boolean): List<String> =
+            FfmpegCommands.transcode(ffmpeg, moviePath, startSec, audioTrack, copyVideo, FfmpegCommands.DESKTOP)
 
         fun locateBinary(baseName: String, customDir: File?): String? {
             val exe = if (DesktopPaths.isWindows) "$baseName.exe" else baseName

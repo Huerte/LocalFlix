@@ -66,7 +66,12 @@ import java.util.Locale
  *   TRANSCODE  GET /transcode/<id>?start=<s>&audio=<n>   ffmpeg converts to H.264/AAC on the fly. The stream cannot
  *              seek, so every seek / audio change restarts it at a new start time. Because the stream starts at 0,
  *              "movie time" = offsetMs + player position, and subtitles are drawn by us from the cue list.
- * We start in DIRECT. If ExoPlayer cannot play the file and the server has ffmpeg, we retry once in TRANSCODE.
+ * We start in DIRECT (fast, no work for the server). Only when that fails, and the server has ffmpeg, we climb a ladder:
+ *   1. REPACK   (video_copy=1) the video is passed through, only the sound is converted. Cheap; fixes broken indexes,
+ *               bad timestamps and sound the TV cannot decode.
+ *   2. CONVERT  full conversion to H.264/AAC. ffmpeg drops damaged frames instead of stopping.
+ *   3. SKIP     a converted stream that still dies mid-movie continues 10 s later (at most 3 times).
+ * Only after all of that do we show a message.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerActivity : FragmentActivity() {
@@ -80,6 +85,7 @@ class PlayerActivity : FragmentActivity() {
     private var transcoding = false
     private var triedTranscode = false
     private var copyVideoTranscode = false
+    private var skips = 0                  // damaged spots skipped in CONVERT mode
     private var offsetMs = 0L              // movie time at which the current transcode stream starts (0 when direct)
     private var resumeMs = 0L              // movie time to start from
     private var wantPlay = true
@@ -365,14 +371,27 @@ class PlayerActivity : FragmentActivity() {
 
     private fun saveBrief() { lastPosMs = logicalPos() }
 
-    private fun canTranscode() = req.ffmpeg && !transcoding && !triedTranscode
+    /** True while a safer way to play is left: DIRECT -> REPACK -> CONVERT. */
+    private fun canTranscode() = req.ffmpeg && (!transcoding || copyVideoTranscode)
 
-    /** Direct mode could not play it (unsupported codec / container): convert on the server instead. */
-    private fun fallbackToTranscode(copyVideo: Boolean = false) {
+    /**
+     * Climbs one step of the ladder at the current position. From DIRECT the default is REPACK (cheap);
+     * from REPACK it is CONVERT. [copyVideo] = false jumps straight to CONVERT (the TV cannot decode the video at all).
+     */
+    private fun fallbackToTranscode(copyVideo: Boolean = !transcoding) {
         triedTranscode = true
         copyVideoTranscode = copyVideo
-        showMsg("Converting for this TV...", 6000)
+        showMsg(if (copyVideo) "Fixing this video for the TV..." else "Converting for this TV...", 6000)
         startPlayback(logicalPos(), true)
+    }
+
+    /** CONVERT mode died in the middle of the movie: a damaged spot. Continue a little later instead of stopping. */
+    private fun skipDamagedPart(): Boolean {
+        if (!transcoding || copyVideoTranscode || skips >= 3 || logicalPos() < 1_000) return false
+        skips++
+        showMsg("Skipped a damaged part of the video", 4000)
+        startPlayback(logicalPos() + 10_000, true)
+        return true
     }
 
     /**
@@ -410,9 +429,10 @@ class PlayerActivity : FragmentActivity() {
 
     private fun handlePlayError(error: PlaybackException) {
         if (canTranscode()) { fallbackToTranscode(); return }
+        if (skipDamagedPart()) return
         val why = when {
-            transcoding -> "Even the converted video could not be opened. The file may be damaged or use an unusual format."
-            !req.ffmpeg -> "This TV cannot play this file. Install ffmpeg on the server running LocalFlix (see the README) so it can be converted automatically."
+            transcoding -> "LocalFlix could not read this file, even after converting it. It may be damaged, or locked by the app that downloaded it (some movie apps lock their downloads so they only play inside that app)."
+            !req.ffmpeg -> "This TV cannot play this file, and the LocalFlix server cannot convert it. Update LocalFlix on the server: the Windows app and the phone app convert such files by themselves."
             else -> "This TV cannot play this file."
         }
         val pos = logicalPos()
@@ -450,6 +470,7 @@ class PlayerActivity : FragmentActivity() {
                 if (isFinishing || isDestroyed || player == null || reconnecting) return@launch
                 when {
                     !alive -> connectionLost()
+                    transcoding && skipDamagedPart() -> Unit
                     transcoding -> showDialog("Playback stopped early", "The conversion stopped before the end of the movie.",
                         "Continue from here", { startPlayback(pos, true) }, "Close", { finishWithResult(null) }) { finishWithResult(null) }
                     else -> completeEnded()

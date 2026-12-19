@@ -55,3 +55,6 @@ Thumbs.db
 /LocalFlix-Server.zip
 /LocalFlix-Windows.msi
 /LocalFlix-Windows.exe
+
+# Downloaded build inputs (ffmpeg for Android)
+.cache/

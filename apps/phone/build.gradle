@@ -46,9 +46,66 @@ android {
     sourceSets {
         main {
             assets.srcDirs += "$buildDir/generated/webui"
+            jniLibs.srcDirs += "$buildDir/generated/ffmpeg-jni"
+        }
+    }
+
+    // ffmpeg's programs must be unpacked to nativeLibraryDir at install time to be runnable (see PhoneFfmpeg.kt).
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
         }
     }
 }
+
+// ── ffmpeg (guard for files the TV cannot play) ─────────────────────────────────────────────────────────────
+// Built from the official source by .github/workflows/ffmpeg-android.yml and published as a pre-release of this
+// repo. Downloaded once into .cache/ (not in git) and checked against the SHA-256 in gradle.properties.
+// No internet and no cached copy: the app builds without ffmpeg and plays files as they are.
+def ffmpegVersion = findProperty('ffmpegAndroidVersion') ?: '7.1.1'
+def ffmpegSha = (findProperty('ffmpegAndroidSha256') ?: '').toString().trim().toLowerCase()
+def ffmpegZip = rootProject.file(".cache/ffmpeg-android/ffmpeg-android-${ffmpegVersion}.zip")
+def ffmpegJni = file("$buildDir/generated/ffmpeg-jni")
+def ffmpegUrl = "https://github.com/Huerte/LocalFlix/releases/download/ffmpeg-android-${ffmpegVersion}/ffmpeg-android-${ffmpegVersion}.zip"
+
+tasks.register('fetchFfmpeg') {
+    inputs.property('version', ffmpegVersion)
+    inputs.property('sha', ffmpegSha)
+    outputs.dir ffmpegJni
+    doLast {
+        project.delete(ffmpegJni)
+        ffmpegJni.mkdirs()
+        if (!ffmpegZip.isFile()) {
+            if (gradle.startParameter.offline) {
+                logger.warn("ffmpeg for Android not cached and Gradle is offline: building the phone app without ffmpeg.")
+                return
+            }
+            try {
+                ffmpegZip.parentFile.mkdirs()
+                def tmp = new File(ffmpegZip.path + ".part")
+                new URL(ffmpegUrl).withInputStream { i -> tmp.withOutputStream { it << i } }
+                tmp.renameTo(ffmpegZip)
+            } catch (Exception e) {
+                logger.warn("Could not download ffmpeg for Android (${e.message}): building the phone app without ffmpeg.")
+                return
+            }
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        ffmpegZip.eachByte(1 << 16) { buf, n -> digest.update(buf, 0, n) }
+        def actual = digest.digest().encodeHex().toString()
+        if (ffmpegSha.isEmpty()) {
+            logger.warn("ffmpeg for Android has no pinned SHA-256 yet. Add ffmpegAndroidSha256=$actual to gradle.properties.")
+        } else if (actual != ffmpegSha) {
+            ffmpegZip.delete()
+            throw new GradleException("ffmpeg for Android does not match the pinned SHA-256 (got $actual). The cached file was removed.")
+        }
+        project.copy {
+            from(project.zipTree(ffmpegZip)) { include '*/*.so' }
+            into ffmpegJni
+        }
+    }
+}
+preBuild.dependsOn 'fetchFfmpeg'
 
 tasks.register('copyWebUi', Copy) {
     from rootProject.file('web')

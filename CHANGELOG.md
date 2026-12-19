@@ -28,6 +28,10 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - The server start screen is short and plain: the address for phones and TVs, the movie count, and hints only when something is missing
 - Removed the QR page (`/qr`) and the QR button: it needed the internet and often showed a wrong address
 
+### Fixed
+- TV app: finding the server no longer depends on a Wi-Fi broadcast, which many routers and Wi-Fi power saving drop. It now also asks every address on the TV's network directly, and checks the saved address and the search at the same time, so a stale saved address no longer slows it down
+- TV app: the connect screen shows one **Retry** button and keeps looking by itself while the server is off. The address box is behind the link **Enter the address yourself**
+
 ### Documentation
 - The setup guide is now for the Windows app (install, choose folder, allow the firewall, shortcuts, tray, tips). The Python steps moved to a short "Python server (advanced)" part
 - The phone guide is now for the phone app (install the APK, choose the folder, tap Play, keep it running). The Termux steps are a short note at the end

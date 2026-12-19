@@ -52,7 +52,11 @@ class ServerService : Service() {
         State.running = true
         State.port = port
         State.movies = -1
-        Thread { State.movies = try { server?.movieCount() ?: 0 } catch (_: Exception) { 0 } }.start()
+        State.withSubs = 0
+        Thread {
+            State.withSubs = try { server?.withSubtitles() ?: 0 } catch (_: Exception) { 0 }
+            State.movies = try { server?.movieCount() ?: 0 } catch (_: Exception) { 0 }
+        }.start()
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "localflix:server").apply { acquire() }
@@ -99,7 +103,7 @@ class ServerService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, ServerService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val ip = addresses().firstOrNull()
         return Notification.Builder(this, "server")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("LocalFlix is running")
             .setContentText(if (ip != null) "Open http://$ip:${Prefs(this).port} on your TV" else "Connect to Wi-Fi or turn on the hotspot")
             .setContentIntent(open)
@@ -112,6 +116,7 @@ class ServerService : Service() {
         @Volatile var running = false
         @Volatile var port = 8080
         @Volatile var error: String? = null
+        @Volatile var withSubs = 0
         @Volatile var movies = -1   // -1 = still counting
     }
 

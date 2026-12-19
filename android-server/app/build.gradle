@@ -57,3 +57,6 @@ dependencies {
 tasks.withType(Test).configureEach {
     inputs.file(rootProject.file('../server/tests/title_cases.json'))
 }
+tasks.withType(Test).configureEach {
+    inputs.file(rootProject.file('../server/tests/subtitle_cases.json'))
+}

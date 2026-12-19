@@ -15,7 +15,7 @@ const val VERSION = "0.1.0"
  * This first version covers browsing, searching and playing. Posters, subtitles and conversion come next.
  */
 class LocalFlixServer(private val ctx: Context, private val prefs: Prefs, port: Int) : NanoHTTPD(port) {
-    private val lib = Library(ctx.contentResolver, prefs)
+    private val lib = Library(ctx.contentResolver, prefs, ctx.filesDir)
     private val posters = Posters(ctx, lib)
     private val progressFile = File(ctx.filesDir, "progress.json")
     private val progress = HashMap<String, JSONObject>().also { m ->
@@ -27,6 +27,7 @@ class LocalFlixServer(private val ctx: Context, private val prefs: Prefs, port: 
     }
 
     fun movieCount() = lib.all().size
+    fun withSubtitles() = lib.all().count { it.subs > 0 }
 
     override fun serve(session: IHTTPSession): Response = try {
         route(session)
@@ -51,10 +52,12 @@ class LocalFlixServer(private val ctx: Context, private val prefs: Prefs, port: 
             path.startsWith("/api/poster-frame/") -> posterFrame(path.removePrefix("/api/poster-frame/"))
             path.startsWith("/api/poster-upload/") -> posterUpload(path.removePrefix("/api/poster-upload/"), s)
             path.startsWith("/api/poster/") -> posterSet(path.removePrefix("/api/poster/"), s)
-            path == "/api/rescan" -> json(Response.Status.OK, JSONObject().put("count", lib.all(force = true).size))
+            path == "/api/rescan" -> { cueCache.clear(); json(Response.Status.OK, JSONObject().put("count", lib.all(force = true).size)) }
             path == "/api/refresh-posters" -> if (!isAdmin(s)) json(Response.Status.FORBIDDEN, JSONObject()) else { posters.schedule(lib.all(force = true), refresh = true); json(Response.Status.OK, JSONObject().put("queued", posters.pending())) }
             path == "/api/settings" -> json(Response.Status.OK, JSONObject().put("can_edit", false).put("movies_dir", "").put("subtitle_dir", ""))
-            path == "/api/subtitle-library" -> jsonArr(JSONArray())
+            path == "/api/subtitle-library" -> subLibrary(s)
+            path.startsWith("/api/subtitle-upload/") -> subUpload(path.removePrefix("/api/subtitle-upload/"), s)
+            path.startsWith("/api/subtitle/") -> subtitle(path.removePrefix("/api/subtitle/"))
             path == "/api/progress" && s.method == Method.POST -> saveProgress(s)
             path == "/api/progress" -> jsonArr(JSONArray().also { a -> synchronized(progress) { progress.values.forEach { a.put(it) } } })
             else -> notFound()
@@ -66,12 +69,59 @@ class LocalFlixServer(private val ctx: Context, private val prefs: Prefs, port: 
         .put("id", m.id).put("stable_id", m.id).put("name", m.name).put("title", m.title)
         .put("year", m.year ?: JSONObject.NULL).put("path", m.path).put("ext", m.ext).put("size", m.size)
         .put("size_str", Library.humanSize(m.size)).put("folder", m.folder).put("cat", m.cat).put("category", m.category)
-        .put("added", m.added).put("poster", posters.state(m).first).put("pv", posters.state(m).second).put("subs", 0).put("dur", posters.duration(m.id) ?: JSONObject.NULL)
+        .put("added", m.added).put("poster", posters.state(m).first).put("pv", posters.state(m).second).put("subs", m.subs).put("dur", posters.duration(m.id) ?: JSONObject.NULL)
 
     private fun info(s: IHTTPSession) = json(Response.Status.OK, JSONObject()
         .put("name", "LocalFlix").put("version", VERSION).put("count", lib.all().size)
-        .put("movies_dir", "").put("movies_dir_ok", prefs.moviesTree != null || prefs.moviesPath != null).put("subtitle_files", 0)
+        .put("movies_dir", "").put("movies_dir_ok", prefs.moviesTree != null || prefs.moviesPath != null).put("subtitle_files", lib.subEntries.size)
         .put("ffmpeg", false).put("admin", isAdmin(s)).put("poster_picker", true).put("poster_pending", posters.pending()))
+
+    // ---- subtitles
+    private val cueCache = java.util.concurrent.ConcurrentHashMap<String, List<Cue>>()
+
+    private fun tracks(m: Movie): JSONArray {
+        val list = lib.subsFor(m)
+        val labels = Subtitles.labels(list)
+        return JSONArray().also { a -> list.forEachIndexed { i, e -> a.put(JSONObject().put("id", e.id).put("label", labels[i]).put("ext", e.ext).put("lang", e.lang).put("name", e.name)) } }
+    }
+
+    private fun cues(sid: String): List<Cue>? {
+        cueCache[sid]?.let { return it }
+        val e = lib.subtitle(sid) ?: return null
+        val c = try { Subtitles.parse(e.open(), e.ext) } catch (_: Exception) { return null }
+        cueCache[sid] = c
+        return c
+    }
+
+    private fun subtitle(rest: String): Response {
+        val c = cues(rest.removeSuffix(".vtt")) ?: return notFound()
+        if (rest.endsWith(".vtt")) return newFixedLengthResponse(Response.Status.OK, "text/vtt; charset=utf-8", Subtitles.toVtt(c))
+        return json(Response.Status.OK, JSONObject().put("cues", JSONArray().also { a -> c.forEach { a.put(JSONArray().put(it.start).put(it.end).put(it.text)) } }))
+    }
+
+    private fun subLibrary(s: IHTTPSession): Response {
+        val q = s.parameters["q"]?.firstOrNull()?.lowercase().orEmpty()
+        val out = JSONArray()
+        lib.subEntries.filter { q.isEmpty() || q in it.name.lowercase() }.sortedBy { it.name.lowercase() }.take(300)
+            .forEach { out.put(JSONObject().put("id", it.id).put("name", it.name).put("ext", it.ext).put("lang", it.lang)) }
+        return jsonArr(out)
+    }
+
+    private fun subUpload(mid: String, s: IHTTPSession): Response {
+        val m = lib.get(mid) ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "Unknown movie."))
+        val files = HashMap<String, String>()
+        s.parseBody(files)
+        val tmp = files["file"]?.let { java.io.File(it) } ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "No file received."))
+        val sent = s.parameters["file"]?.firstOrNull() ?: "subtitle.srt"
+        val name = sent.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[^A-Za-z0-9._ -]"), "_")
+        val bytes = try { tmp.readBytes() } finally { tmp.delete() }
+        if (name.substringAfterLast('.', "").lowercase() !in Subtitles.EXTS)
+            return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "Use an .srt, .vtt, .ass, .ssa or .sub file."))
+        if (bytes.size > 6 * 1024 * 1024) return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "That file is too big."))
+        lib.saveUpload(mid, name, bytes)
+        cueCache.clear()
+        return json(Response.Status.OK, JSONObject().put("tracks", tracks(m)))
+    }
 
     // ---- posters
     /** This phone itself (browser on the phone, by localhost or by its own Wi-Fi address), or any device if the user allowed it. */
@@ -154,7 +204,7 @@ class LocalFlixServer(private val ctx: Context, private val prefs: Prefs, port: 
         val m = lib.get(id) ?: return notFound()
         val sibs = lib.all().filter { it.folder == m.folder }.sortedBy { it.name.lowercase() }
         val next = if (m.folder.isNotEmpty()) sibs.getOrNull(sibs.indexOfFirst { it.id == id } + 1)?.id else null
-        return json(Response.Status.OK, pub(m).put("tracks", JSONArray()).put("probe", JSONObject.NULL)
+        return json(Response.Status.OK, pub(m).put("tracks", tracks(m)).put("probe", JSONObject.NULL)
             .put("overview", "").put("next", next ?: JSONObject.NULL))
     }
 

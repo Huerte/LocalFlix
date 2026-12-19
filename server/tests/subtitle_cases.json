@@ -1,0 +1,348 @@
+{
+ "parse": [
+  {
+   "ext": "srt",
+   "fps": 23.976,
+   "text": "1\n00:00:01,000 --> 00:00:03,500\nHello <i>there</i>\n\n2\n00:00:04,000 --> 00:00:06,000\nLine one\nLine two\n",
+   "cues": [
+    [
+     1.0,
+     3.5,
+     "Hello there"
+    ],
+    [
+     4.0,
+     6.0,
+     "Line one\nLine two"
+    ]
+   ]
+  },
+  {
+   "ext": "srt",
+   "fps": 23.976,
+   "text": "﻿1\r\n00:01:02,5 --> 00:01:04,25\r\n{\\an8}Top text &amp; more\r\n\r\n2\r\n01:00:00,000 --> 01:00:01,000\r\n  spaced  \r\n",
+   "cues": [
+    [
+     62.5,
+     64.25,
+     "Top text & more"
+    ],
+    [
+     3600.0,
+     3601.0,
+     "spaced"
+    ]
+   ]
+  },
+  {
+   "ext": "vtt",
+   "fps": 23.976,
+   "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nShort time form\n\ncue2\n00:00:03.000 --> 00:00:04.000 align:start\nWith id and settings\n",
+   "cues": [
+    [
+     1.0,
+     2.0,
+     "Short time form"
+    ],
+    [
+     3.0,
+     4.0,
+     "With id and settings"
+    ]
+   ]
+  },
+  {
+   "ext": "srt",
+   "fps": 23.976,
+   "text": "1\n00:00:01,000 --> 00:00:02,000\n\n\n2\n00:00:03,000 --> bad\nbroken\n\n3\n00:00:05,000 --> 00:00:06,000\nkept\n",
+   "cues": [
+    [
+     5.0,
+     6.0,
+     "kept"
+    ]
+   ]
+  },
+  {
+   "ext": "ass",
+   "fps": 23.976,
+   "text": "[Script Info]\nTitle: x\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Default,Arial,20\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:05.00,0:00:07.50,Default,,0,0,0,,{\\i1}Second{\\i0}, with comma\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,First\\Nline two\nDialogue: 0,bad,0:00:02.00,Default,,0,0,0,,skipped\n",
+   "cues": [
+    [
+     1.0,
+     2.0,
+     "First\nline two"
+    ],
+    [
+     5.0,
+     7.5,
+     "Second, with comma"
+    ]
+   ]
+  },
+  {
+   "ext": "sub",
+   "fps": 24.0,
+   "text": "{24}{72}Hello|world\n{100}{150}Second line\n",
+   "cues": [
+    [
+     1.0,
+     3.0,
+     "Hello\nworld"
+    ],
+    [
+     4.166666666666667,
+     6.25,
+     "Second line"
+    ]
+   ]
+  },
+  {
+   "ext": "srt",
+   "fps": 23.976,
+   "text": "",
+   "cues": []
+  },
+  {
+   "ext": "srt",
+   "fps": 23.976,
+   "text": "just some text\nwithout times\n",
+   "cues": []
+  },
+  {
+   "ext": "srt",
+   "fps": 23.976,
+   "latin1": "1\n00:00:01,000 --> 00:00:02,000\nCafé naïve\n",
+   "cues": [
+    [
+     1.0,
+     2.0,
+     "Café naïve"
+    ]
+   ]
+  }
+ ],
+ "vtt": {
+  "in": [
+   [
+    1.5,
+    3.25,
+    "A & B <i>"
+   ],
+   [
+    3661.0,
+    3662.123,
+    "x"
+   ]
+  ],
+  "out": "WEBVTT\n\n00:00:01.500 --> 00:00:03.250\nA &amp; B &lt;i>\n\n01:01:01.000 --> 01:01:02.123\nx\n"
+ },
+ "langs": [
+  {
+   "stem": "Movie.en",
+   "lang": "English"
+  },
+  {
+   "stem": "Movie.Tagalog",
+   "lang": "Tagalog"
+  },
+  {
+   "stem": "Movie.eng.hi",
+   "lang": "Hindi"
+  },
+  {
+   "stem": "Movie",
+   "lang": ""
+  },
+  {
+   "stem": "Movie.fil",
+   "lang": "Filipino"
+  },
+  {
+   "stem": "Movie.pt-br",
+   "lang": "Portuguese"
+  },
+  {
+   "stem": "Movie 2009 Spanish",
+   "lang": "Spanish"
+  },
+  {
+   "stem": "Movie.th",
+   "lang": "Thai"
+  }
+ ],
+ "movies": [
+  {
+   "id": "m1",
+   "title": "Inception",
+   "year": 2010,
+   "name": "Inception.2010.1080p.BluRay",
+   "folder": "Action"
+  },
+  {
+   "id": "m2",
+   "title": "Alien",
+   "year": 1979,
+   "name": "Alien",
+   "folder": ""
+  },
+  {
+   "id": "m3",
+   "title": "Alien 2",
+   "year": null,
+   "name": "Alien 2",
+   "folder": ""
+  },
+  {
+   "id": "m4",
+   "title": "Toy Story 3",
+   "year": 2010,
+   "name": "Toy.Story.3.2010.720p",
+   "folder": "Kids"
+  },
+  {
+   "id": "m5",
+   "title": "Toy Story",
+   "year": 1995,
+   "name": "Toy.Story.1995",
+   "folder": "Kids"
+  },
+  {
+   "id": "m6",
+   "title": "The Dark Knight",
+   "year": 2008,
+   "name": "The.Dark.Knight.2008.720p",
+   "folder": "Action"
+  }
+ ],
+ "subs": [
+  {
+   "name": "Inception.2010.1080p.BluRay.srt",
+   "kind": "sidecar",
+   "dir": "Action",
+   "parent": ""
+  },
+  {
+   "name": "Inception.2010.1080p.BluRay.en.srt",
+   "kind": "sidecar",
+   "dir": "Action",
+   "parent": ""
+  },
+  {
+   "name": "Alien 2.srt",
+   "kind": "sidecar",
+   "dir": "",
+   "parent": ""
+  },
+  {
+   "name": "Toy.Story.3.2010.eng.srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": ""
+  },
+  {
+   "name": "Toy Story (1995) English.srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": ""
+  },
+  {
+   "name": "The Dark Knight 2008 Tagalog.srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": ""
+  },
+  {
+   "name": "The.Dark.Knight.1080p.fil.srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": ""
+  },
+  {
+   "name": "English.srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": "Inception (2010)"
+  },
+  {
+   "name": "Alien.srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": ""
+  },
+  {
+   "name": "Alien (1986).srt",
+   "kind": "folder",
+   "dir": "subtitle",
+   "parent": ""
+  }
+ ],
+ "matches": [
+  {
+   "movie": "m1",
+   "subs": [
+    [
+     "English.srt",
+     "English"
+    ],
+    [
+     "Inception.2010.1080p.BluRay.en.srt",
+     "English 2"
+    ],
+    [
+     "Inception.2010.1080p.BluRay.srt",
+     "Subtitles"
+    ]
+   ]
+  },
+  {
+   "movie": "m2",
+   "subs": [
+    [
+     "Alien.srt",
+     "Subtitles"
+    ]
+   ]
+  },
+  {
+   "movie": "m3",
+   "subs": [
+    [
+     "Alien 2.srt",
+     "Subtitles"
+    ]
+   ]
+  },
+  {
+   "movie": "m4",
+   "subs": [
+    [
+     "Toy.Story.3.2010.eng.srt",
+     "English"
+    ]
+   ]
+  },
+  {
+   "movie": "m5",
+   "subs": [
+    [
+     "Toy Story (1995) English.srt",
+     "English"
+    ]
+   ]
+  },
+  {
+   "movie": "m6",
+   "subs": [
+    [
+     "The.Dark.Knight.1080p.fil.srt",
+     "Filipino"
+    ],
+    [
+     "The Dark Knight 2008 Tagalog.srt",
+     "Tagalog"
+    ]
+   ]
+  }
+ ]
+}

@@ -9,292 +9,191 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.provider.DocumentsContract
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
 /**
- * One screen for everything a beginner needs: choose the movie folder, press the big button, scan the QR code.
- * Technical options will live in a separate Advanced screen.
+ * The only screen most people ever see. Three states: no folder yet, ready (the logo is the Start button),
+ * and sharing (address and QR code). Technical options are behind the sliders icon.
  */
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
-    private val ui = Handler(Looper.getMainLooper())
-    private val dp get() = resources.displayMetrics.density
-
-    private lateinit var folderText: TextView
-    private lateinit var countText: TextView
-    private lateinit var allBtn: Button
-    private lateinit var mainBtn: Button
-    private lateinit var errorText: TextView
-    private lateinit var shareCard: LinearLayout
-    private lateinit var addrText: TextView
-    private lateinit var qr: ImageView
-    private lateinit var noNet: TextView
-    private lateinit var batteryCard: LinearLayout
-    private var shownQr: String? = null
-    private var wantAll = false
+    private lateinit var ui: Ui
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var stage: LinearLayout
+    private lateinit var moviesRow: Row
+    private lateinit var batteryRow: Row
+    private var shown = ""
 
     private val tick = object : Runnable {
-        override fun run() {
-            refresh()
-            ui.postDelayed(this, 1000)
-        }
+        override fun run() { refresh(); handler.postDelayed(this, 1000) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setTheme(R.style.AppTheme)
         prefs = Prefs(this)
-        window.statusBarColor = BG
-        window.navigationBarColor = BG
+        ui = Ui(this)
         setContentView(build())
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (wantAll && allFilesGranted()) useWholeStorage()
-        ui.post(tick)
-    }
-
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick) }
-
-    // ------------------------------------------------------------------ layout
-    private fun build(): View {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(20), px(36), px(20), px(28)) }
-        root.addView(label("LocalFlix Server", 28f, WHITE, bold = true))
-        root.addView(label("Share the movies on this phone with your TV and other devices.", 15f, MUTED).apply { setPadding(0, px(4), 0, px(18)) })
-
-        // --- 1. movies
-        val movies = card()
-        movies.addView(label("1  Your movies", 13f, ACCENT, bold = true))
-        folderText = label("", 18f, WHITE, bold = true).apply { setPadding(0, px(6), 0, 0) }
-        movies.addView(folderText)
-        countText = label("", 14f, MUTED).apply { setPadding(0, px(2), 0, px(10)) }
-        movies.addView(countText)
-        movies.addView(button("Choose movie folder", primary = false) {
-            wantAll = false
-            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK)
-        })
-        allBtn = button("My movies are not in a folder (use all storage)", primary = false) { askAllFiles() }
-        if (Build.VERSION.SDK_INT >= 30) {
-            movies.addView(allBtn)
-            movies.addView(label("Android will not let apps pick the very top of the storage. If your movies are spread around, use this one.", 12f, MUTED).apply { setPadding(0, px(6), 0, 0) })
-        }
-        root.addView(movies)
-
-        // --- 2. start
-        mainBtn = button("Start", primary = true) { toggle() }.apply { textSize = 20f; minimumHeight = px(64) }
-        root.addView(mainBtn, lp(top = 16))
-        errorText = label("", 14f, Color.parseColor("#FF8A80")).apply { gravity = Gravity.CENTER; setPadding(0, px(10), 0, 0) }
-        root.addView(errorText)
-
-        // --- 3. share
-        shareCard = card().apply { visibility = View.GONE }
-        shareCard.addView(label("2  Open it on your TV", 13f, ACCENT, bold = true))
-        shareCard.addView(label("Use the LocalFlix TV app (it finds this phone by itself), or type this address in any browser on the same Wi-Fi.", 14f, MUTED).apply { setPadding(0, px(6), 0, px(10)) })
-        addrText = label("", 22f, WHITE, bold = true).apply { gravity = Gravity.CENTER; setTextIsSelectable(true) }
-        shareCard.addView(addrText)
-        qr = ImageView(this).apply { setBackgroundColor(Color.WHITE); setPadding(px(10), px(10), px(10), px(10)) }
-        shareCard.addView(qr, LinearLayout.LayoutParams(px(200), px(200)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = px(12) })
-        noNet = label("No Wi-Fi found. Connect this phone to Wi-Fi, or turn on its hotspot.", 14f, Color.parseColor("#FFD180")).apply { gravity = Gravity.CENTER }
-        shareCard.addView(noNet)
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(button("Copy address", false) { copyAddress() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = px(6) })
-        row.addView(button("Open here", false) { openHere() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = px(6) })
-        shareCard.addView(row, lp(top = 12))
-        shareCard.addView(button("Wi-Fi / hotspot settings", false) { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) })
-        root.addView(shareCard, lp(top = 16))
-
-        // --- keep running
-        batteryCard = card().apply { visibility = View.GONE }
-        batteryCard.addView(label("Keep it running", 13f, ACCENT, bold = true))
-        batteryCard.addView(label("Some phones stop apps when the screen is off, and the movie freezes. Allow LocalFlix to keep running.", 14f, MUTED).apply { setPadding(0, px(6), 0, px(10)) })
-        batteryCard.addView(button("Allow", true) {
-            try {
-                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-            } catch (_: Exception) {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            }
-        })
-        root.addView(batteryCard, lp(top = 16))
-
-        // --- poster options
-        val opts = card()
-        opts.addView(label("Posters", 13f, ACCENT, bold = true))
-        opts.addView(label("Posters are made from your videos. To pick a better one, open a movie and tap Choose poster.", 14f, MUTED).apply { setPadding(0, px(6), 0, px(8)) })
-        val sw = android.widget.Switch(this).apply {
-            text = "Let other devices (PC, tablet) change posters"; setTextColor(WHITE); textSize = 15f
-            isChecked = prefs.remoteAdmin
-            setOnCheckedChangeListener { _, on -> prefs.remoteAdmin = on }
-        }
-        opts.addView(sw)
-        opts.addView(label("Optional: a free TMDB key gives more poster matches (themoviedb.org, Settings, API).", 13f, MUTED).apply { setPadding(0, px(12), 0, px(4)) })
-        val key = android.widget.EditText(this).apply {
-            hint = "TMDB key (optional)"; setHintTextColor(MUTED); setTextColor(WHITE); setSingleLine(true)
-            setText(prefs.tmdbKey ?: "")
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun afterTextChanged(s: android.text.Editable?) { prefs.tmdbKey = s?.toString() }
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            })
-        }
-        opts.addView(key)
-        root.addView(opts, lp(top = 16))
-
-        return ScrollView(this).apply { setBackgroundColor(BG); isFillViewport = true; addView(root) }
-    }
-
-    // ------------------------------------------------------------------ actions
-    private fun toggle() {
-        when {
-            ServerService.State.running -> ServerService.stop(this)
-            prefs.moviesTree == null && prefs.moviesPath == null -> Toast.makeText(this, "Choose your movie folder first", Toast.LENGTH_SHORT).show()
-            else -> { ServerService.State.error = null; ServerService.start(this) }
-        }
-    }
-
-    private fun allFilesGranted() = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
-
-    private fun askAllFiles() {
-        if (allFilesGranted()) { useWholeStorage(); return }
-        wantAll = true
-        Toast.makeText(this, "Turn on \"Allow access to all files\", then come back", Toast.LENGTH_LONG).show()
-        try {
-            startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-        } catch (_: Exception) {
-            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-        }
-    }
-
-    private fun useWholeStorage() {
-        wantAll = false
-        prefs.moviesTree = null
-        prefs.moviesPath = Environment.getExternalStorageDirectory().absolutePath
-        if (ServerService.State.running) { ServerService.stop(this) }
-    }
+    override fun onResume() { super.onResume(); shown = ""; handler.post(tick) }
+    override fun onPause() { super.onPause(); handler.removeCallbacks(tick) }
 
     @Deprecated("Fine for this screen")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val uri = data?.data
-        if (requestCode == PICK && resultCode == RESULT_OK && uri != null) {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            prefs.moviesTree = uri
-            prefs.moviesPath = null
-            if (ServerService.State.running) ServerService.stop(this)   // restart to read the new folder
-        }
+        if (Folders.picked(this, prefs, requestCode, resultCode, data)) shown = ""
     }
 
-    private fun address(): String? = ServerService.addresses().firstOrNull()?.let { "http://$it:${ServerService.State.port}" }
+    // ------------------------------------------------------------------ layout
+    private fun build(): View {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(ui.topBar("LocalFlix", actionIcon = R.drawable.ic_sliders, actionLabel = "Settings") {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        })
+        stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(24)) }
+        root.addView(ScrollView(this).apply {
+            isFillViewport = true
+            addView(stage, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-    private fun copyAddress() {
-        val a = address() ?: return
-        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("LocalFlix", a))
-        Toast.makeText(this, "Copied $a", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun openHere() {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://localhost:${ServerService.State.port}")))
+        root.addView(ui.divider())
+        moviesRow = ui.row("Movies", chevron = true) { Folders.pick(this) }
+        root.addView(moviesRow.view)
+        root.addView(ui.divider())
+        batteryRow = ui.row("Keep running with the screen off", chevron = true) { askBattery() }
+        root.addView(batteryRow.view)
+        return root
     }
 
     // ------------------------------------------------------------------ state
     private fun refresh() {
         val st = ServerService.State
-        val tree = prefs.moviesTree
-        val path = prefs.moviesPath
-        folderText.text = when {
-            path != null -> "All storage"
-            tree != null -> DocumentsContract.getTreeDocumentId(tree).substringAfter(':').ifEmpty { "All storage" }
-            else -> "No folder chosen yet"
+        val folder = Folders.label(prefs)
+        val address = ServerService.addresses().firstOrNull()?.let { "http://$it:${st.port}" }
+        val state = when {
+            folder == null -> "none"
+            st.running -> "sharing:$address:${st.error}"
+            else -> "ready:${st.error}"
         }
-        countText.text = when {
-            !st.running -> if (tree == null && path == null) "Pick the folder that holds your movies." else "Ready."
-            st.movies < 0 -> "Counting movies..."
-            else -> "${st.movies} movie${if (st.movies == 1) "" else "s"} found"
-        }
-        allBtn.visibility = if (path != null) View.GONE else View.VISIBLE
-        mainBtn.text = if (st.running) "Stop" else "Start"
-        styleButton(mainBtn, primary = !st.running)
-        errorText.text = st.error ?: ""
-        errorText.visibility = if (st.error != null) View.VISIBLE else View.GONE
+        if (state != shown) { shown = state; renderStage(state.substringBefore(':'), address) }
 
-        shareCard.visibility = if (st.running) View.VISIBLE else View.GONE
-        if (st.running) {
-            val a = address()
-            noNet.visibility = if (a == null) View.VISIBLE else View.GONE
-            addrText.visibility = if (a == null) View.GONE else View.VISIBLE
-            qr.visibility = if (a == null) View.GONE else View.VISIBLE
-            if (a != null) {
-                addrText.text = a
-                if (shownQr != a) { qr.setImageBitmap(qrBitmap(a)); shownQr = a }
+        moviesRow.setSummary(
+            when {
+                folder == null -> "No folder chosen"
+                !st.running -> folder
+                st.movies < 0 -> "$folder  ·  counting..."
+                else -> "$folder  ·  ${st.movies} movie${if (st.movies == 1) "" else "s"}" + if (st.withSubs > 0) "  ·  ${st.withSubs} with subtitles" else ""
             }
-        }
+        )
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        batteryCard.visibility = if (!pm.isIgnoringBatteryOptimizations(packageName)) View.VISIBLE else View.GONE
+        val ok = pm.isIgnoringBatteryOptimizations(packageName)
+        batteryRow.setSummary(if (ok) "Allowed" else "Not allowed yet. Tap to allow.")
     }
 
-    private fun qrBitmap(text: String): Bitmap {
+    private fun renderStage(kind: String, address: String?) {
+        stage.removeAllViews()
+        val st = ServerService.State
+        st.error?.let { stage.addView(ui.text(it, 14f, 0xFFFF8A80.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(16)) }) }
+        when (kind) {
+            "none" -> {
+                stage.addView(logo(72, false))
+                stage.addView(ui.text("Where are your movies?", 24f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(24), 0, ui.dp(6)) })
+                stage.addView(ui.text("Choose the folder that holds them.", 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(28)) })
+                stage.addView(ui.primary("Choose folder") { Folders.pick(this) })
+            }
+            "ready" -> {
+                stage.addView(logo(176, true))
+                stage.addView(ui.text("Tap to start sharing", 18f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(22), 0, 0) })
+            }
+            else -> {
+                val status = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                status.addView(View(this).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.color(R.color.ok)) }
+                    layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)).apply { rightMargin = ui.dp(10) }
+                })
+                status.addView(ui.text("Sharing", 16f, ui.color(R.color.text), medium = true))
+                stage.addView(status)
+                if (address == null) {
+                    stage.addView(ui.text("No Wi-Fi found", 22f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(28), 0, ui.dp(6)) })
+                    stage.addView(ui.text("Connect this phone to Wi-Fi, or turn on its hotspot.", 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(20)) })
+                    stage.addView(ui.outline("Network settings") { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) })
+                } else {
+                    stage.addView(ui.text(address, 26f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setTextIsSelectable(true); setPadding(0, ui.dp(20), 0, ui.dp(16)) })
+                    stage.addView(ImageView(this).apply {
+                        setImageBitmap(qr(address)); scaleType = ImageView.ScaleType.FIT_XY
+                        setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
+                        background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = ui.dp(16).toFloat() }
+                        layoutParams = LinearLayout.LayoutParams(ui.dp(204), ui.dp(204))
+                    })
+                    stage.addView(ui.text("The LocalFlix TV app finds this phone by itself.", 14f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(20)) })
+                }
+                val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                if (address != null) buttons.addView(ui.outline("Copy address") { copy(address) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(8) })
+                buttons.addView(ui.outline("Stop", danger = true) { ServerService.stop(this) }, LinearLayout.LayoutParams(if (address != null) 0 else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (address != null) 1f else 0f))
+                stage.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+        }
+    }
+
+    /** The LocalFlix mark. When [start] is set it is also the Start button (it is a play button, after all). */
+    private fun logo(sizeDp: Int, start: Boolean) = ImageView(this).apply {
+        setImageResource(R.drawable.ic_logo)
+        layoutParams = LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp))
+        if (start) {
+            contentDescription = "Start sharing"; isClickable = true
+            setOnClickListener { ServerService.State.error = null; ServerService.start(this@MainActivity); shown = "" }
+            setOnTouchListener { v, e ->
+                when (e.action) {
+                    MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.93f).scaleY(0.93f).setDuration(90).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+                }
+                false
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ actions
+    private fun copy(address: String) {
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("LocalFlix", address))
+        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun askBattery() {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        try {
+            startActivity(
+                if (pm.isIgnoringBatteryOptimizations(packageName)) Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+            )
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+    }
+
+    private fun qr(text: String): Bitmap {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0)
         val bmp = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.ARGB_8888)
         for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) Color.BLACK else Color.WHITE)
         return Bitmap.createScaledBitmap(bmp, 400, 400, false)
-    }
-
-    // ------------------------------------------------------------------ small view helpers
-    private fun px(v: Int) = (v * dp).toInt()
-    private fun lp(top: Int = 0) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(top) }
-
-    private fun label(t: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
-        text = t; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD)
-    }
-
-    private fun card() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(px(16), px(16), px(16), px(16))
-        background = GradientDrawable().apply { setColor(CARD); cornerRadius = px(14).toFloat() }
-        layoutParams = lp()
-    }
-
-    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = Button(this).apply {
-        text = t; isAllCaps = false; textSize = 16f; setOnClickListener { onClick() }
-        stateListAnimator = null
-        layoutParams = lp(top = 8)
-        styleButton(this, primary)
-    }
-
-    private fun styleButton(b: Button, primary: Boolean) {
-        b.setTextColor(WHITE)
-        b.background = GradientDrawable().apply { setColor(if (primary) ACCENT else BTN); cornerRadius = px(12).toFloat() }
-    }
-
-    companion object {
-        const val PICK = 7
-        val BG = Color.parseColor("#0E1014")
-        val CARD = Color.parseColor("#1A1E25")
-        val BTN = Color.parseColor("#2B313B")
-        val ACCENT = Color.parseColor("#E5484D")
-        val WHITE = Color.parseColor("#F2F4F7")
-        val MUTED = Color.parseColor("#9AA3B2")
     }
 }

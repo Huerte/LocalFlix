@@ -1,0 +1,106 @@
+package com.sarge.localflix.server
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Bundle
+import android.text.InputType
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.Toast
+
+/** Everything that is not "start and watch": folder, posters, who can change things, port. */
+class SettingsActivity : Activity() {
+    private lateinit var prefs: Prefs
+    private lateinit var ui: Ui
+    private lateinit var folder: Row
+    private lateinit var tmdb: Row
+    private lateinit var port: Row
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setTheme(R.style.AppTheme)
+        prefs = Prefs(this)
+        ui = Ui(this)
+
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        list.addView(ui.sectionLabel("Movies"))
+        folder = ui.row("Movie folder", chevron = true) { Folders.pick(this) }
+        list.addView(folder.view)
+        if (Folders.label(prefs) != "All storage") {
+            list.addView(ui.divider())
+            list.addView(ui.row("Use all storage", "For movies spread over several folders.", chevron = true) { useAll() }.view)
+        }
+
+        list.addView(ui.sectionLabel("Posters"))
+        tmdb = ui.row("TMDB key", chevron = true) { askTmdb() }
+        list.addView(tmdb.view)
+
+        list.addView(ui.sectionLabel("Other devices"))
+        val sw = Switch(this).apply { isChecked = prefs.remoteAdmin; setOnCheckedChangeListener { _, on -> prefs.remoteAdmin = on } }
+        list.addView(ui.row("Let them change posters", "Off: only this phone can.", trailing = sw) { sw.toggle() }.view)
+
+        list.addView(ui.sectionLabel("Advanced"))
+        port = ui.row("Port", chevron = true) { askPort() }
+        list.addView(port.view)
+
+        list.addView(ui.text("LocalFlix Server $VERSION", 13f, ui.color(R.color.muted)).apply { setPadding(ui.dp(20), ui.dp(32), ui.dp(20), ui.dp(24)) })
+
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(ui.topBar("Settings", back = { finish() }))
+        root.addView(ScrollView(this).apply { addView(list, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(root)
+        show()
+    }
+
+    private fun show() {
+        folder.setSummary(Folders.label(prefs) ?: "None chosen")
+        tmdb.setSummary(if (prefs.tmdbKey == null) "Not set. Posters still come from IMDb." else "Set")
+        port.setSummary("${prefs.port}" + if (ServerService.State.running) "  ·  applies after you stop and start" else "")
+    }
+
+    @Deprecated("Fine for this screen")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (Folders.picked(this, prefs, requestCode, resultCode, data)) recreate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from the "All files access" screen.
+        if (wantAll && Folders.allFilesGranted()) { wantAll = false; Folders.useAllStorage(this, prefs); recreate() }
+        show()
+    }
+
+    private var wantAll = false
+    private fun useAll() {
+        if (Folders.allFilesGranted()) { Folders.useAllStorage(this, prefs); recreate() }
+        else { wantAll = true; Folders.askAllFiles(this) }
+    }
+
+    private fun input(hint: String, value: String, numeric: Boolean = false) = EditText(this).apply {
+        setText(value); this.hint = hint; setSingleLine(); setTextColor(ui.color(R.color.text)); setHintTextColor(ui.color(R.color.muted))
+        inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        setPadding(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(8))
+    }
+
+    private fun askTmdb() {
+        val e = input("Paste your key", prefs.tmdbKey ?: "")
+        AlertDialog.Builder(this, R.style.Dialog).setTitle("TMDB key").setMessage("Free at themoviedb.org. Adds more poster choices.").setView(e)
+            .setPositiveButton("Save") { _, _ -> prefs.tmdbKey = e.text.toString(); show() }
+            .setNegativeButton("Cancel", null).also { if (prefs.tmdbKey != null) it.setNeutralButton("Remove") { _, _ -> prefs.tmdbKey = null; show() } }.show()
+    }
+
+    private fun askPort() {
+        val e = input("8080", prefs.port.toString(), numeric = true)
+        AlertDialog.Builder(this, R.style.Dialog).setTitle("Port").setView(e)
+            .setPositiveButton("Save") { _, _ ->
+                val p = e.text.toString().toIntOrNull()
+                if (p == null || p !in 1024..65535) Toast.makeText(this, "Use a number from 1024 to 65535", Toast.LENGTH_LONG).show()
+                else { prefs.port = p; show() }
+            }.setNegativeButton("Cancel", null).show()
+    }
+}

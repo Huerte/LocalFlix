@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same palette as the web page and the TV app (server/static/app.css). -->
+<resources>
+    <color name="ic_launcher_background">#070711</color>
+    <color name="bg">#0a0c10</color>
+    <color name="surface">#111318</color>
+    <color name="surface2">#181c24</color>
+    <color name="surface3">#1f2330</color>
+    <color name="line">#242937</color>
+    <color name="text">#eceef3</color>
+    <color name="muted">#7a8399</color>
+    <color name="accent">#e50914</color>
+    <color name="ok">#3ddc84</color>
+    <color name="warn">#f59e0b</color>
+</resources>

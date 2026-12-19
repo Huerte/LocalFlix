@@ -6,14 +6,12 @@ on:
   pull_request:
 
 jobs:
-  server:
+  python-server:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
@@ -23,48 +21,35 @@ jobs:
           pip install flask pytest
 
       - name: Syntax check
-        run: |
-          python -m py_compile server/lf/core.py server/lf/server.py server/lf/media.py server/lf/posters.py server/lf/tui.py
+        run: python -m compileall -q python-server
 
-      - name: Run unit tests
-        run: |
-          pytest server/tests/ -v
+      - name: Unit tests
+        run: pytest python-server/tests/ -v
 
   android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Make gradlew executable
-        run: chmod +x android-tv/gradlew
+      - name: Shared core tests, phone tests, both APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test :phone:testDebugUnitTest :phone:assembleDebug :tv:assembleDebug --no-daemon
 
-      - name: Build debug APK
-        working-directory: android-tv
-        run: ./gradlew assembleDebug --no-daemon
-
-
-  android-phone-server:
-    runs-on: ubuntu-latest
+  windows:
+    runs-on: windows-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Make gradlew executable
-        run: chmod +x android-server/gradlew
-
-      - name: Unit tests and debug build
-        working-directory: android-server
-        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - name: Windows app tests and app folder
+        run: .\gradlew.bat :windows:test :windows:createDistributable --no-daemon

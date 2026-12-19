@@ -23,7 +23,7 @@ You need:
 
 The TV app is an **app file** (it ends with `.apk`). You send this file to your TV.
 
-There is a ready app file you can [download directly](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk). If you want to change the app, or you prefer to build it yourself, the source code is in the `android-tv` folder of the project, and you can build it with the free **Android Studio**.
+There is a ready app file you can [download directly](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk). If you want to change the app, or you prefer to build it yourself, the source code is in the `apps\tv` folder of the project, and you can build it with the free **Android Studio**.
 
 ## Part 1. Get the app file
 
@@ -48,7 +48,7 @@ Now go to Part 2. You do not need Way B.
 You need the whole project for this, not only the server ZIP. Open the [LocalFlix page on GitHub](https://github.com/Huerte/LocalFlix), click the green **Code** button, click **Download ZIP**, and extract it.
 
 1. In Android Studio, click **Open**. (If a project is already open, choose **File**, then **Open**.)
-2. Choose the **`android-tv` folder** inside the project (the one that has the `app` folder and `settings.gradle` inside). Do not choose the main project folder.
+2. Choose the **main project folder** (the one called `LocalFlix` that has `settings.gradle` and the `apps` folder inside).
 3. Click **OK**.
 4. If Android Studio asks "Trust this project?", click **Trust Project**.
 5. Wait. At the bottom of the window you see a progress bar. The first time, Android Studio downloads many files and this can take 5 to 15 minutes. Wait until the bar is gone.
@@ -59,15 +59,15 @@ You need the whole project for this, not only the server ZIP. Open the [LocalFli
 
 #### 1.3 Build the app file
 
-1. In the top menu, click **Build**.
-2. Choose **Generate App Bundles or APKs**, then **Generate APKs**.
-   - In an older Android Studio, the menu says **Build Bundle(s) / APK(s)**, then **Build APK(s)**.
+1. At the top, next to the green Run button, choose **tv** in the list of apps.
+2. In the top menu, click **Build**. Choose **Generate App Bundles or APKs**, then **Generate APKs**.
+    - In an older Android Studio, the menu says **Build Bundle(s) / APK(s)**, then **Build APK(s)**.
 3. Wait. At the bottom right, a message says that the APK was generated. Click **locate** in that message.
 
 The app file is here:
 
 ```
-android-tv\app\build\outputs\apk\debug\app-debug.apk
+apps\tv\build\outputs\apk\debug\tv-debug.apk
 ```
 
 This path starts inside the project folder. Do not delete this file yet.
@@ -93,7 +93,7 @@ Choose **Way A** first. If it does not work, use **Way B**.
 
 ADB is a small free tool that sends the app to the TV. Android Studio already put it on your laptop.
 
-1. Open PowerShell. If you built the app yourself (Way B), open it **in the `android-tv` folder** (open the folder in File Explorer, click the address bar, type `powershell`, press Enter). If you downloaded the app file (Way A), any PowerShell window is fine.
+1. Open PowerShell. If you built the app yourself (Way B), open it **in the main project folder** (open the folder in File Explorer, click the address bar, type `powershell`, press Enter). If you downloaded the app file (Way A), any PowerShell window is fine.
 2. Type this line and press Enter. It tells PowerShell where ADB is:
 
 ```powershell
@@ -117,10 +117,10 @@ If you downloaded the app file (Way A):
 & $adb install -r "$env:USERPROFILE\Downloads\LocalFlix-TV.apk"
 ```
 
-If you built it yourself (Way B), in PowerShell in the `android-tv` folder:
+If you built it yourself (Way B), in PowerShell in the main project folder:
 
 ```powershell
-& $adb install -r "app\build\outputs\apk\debug\app-debug.apk"
+& $adb install -r "apps\tv\build\outputs\apk\debug\tv-debug.apk"
 ```
 
 > **You should see:** the word `Success`.
@@ -137,7 +137,7 @@ The `-r` in the command keeps the saved server address when you update the app l
 
 ### Way B. Use a USB stick
 
-1. Copy the app file (`LocalFlix-TV.apk`, or `app-debug.apk` if you built it) to a USB stick.
+1. Copy the app file (`LocalFlix-TV.apk`, or `tv-debug.apk` if you built it) to a USB stick.
 2. Put the USB stick in the TV.
 3. On the TV, open a file manager app. If you do not have one, install a free one from the Play Store on the TV (for example "File Commander" or "X-plore").
 4. Open the USB stick and choose the app file.

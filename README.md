@@ -14,12 +14,14 @@
 <p align="center"><img src="docs/images/hero.png" alt="LocalFlix" width="860"></p>
 
 <p align="center">
-  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip"><b>Download for Windows</b></a>
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi"><b>Download for Windows</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk"><b>Download for Android phone</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk"><b>Download for Android TV</b></a>
   &nbsp;·&nbsp;
+  <br/>
+  <br/>
   <a href="#how-to-install">How to install</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/Huerte/LocalFlix/issues">Report a problem</a>
@@ -51,12 +53,12 @@ You need two things: something that **keeps the movies** (a Windows laptop or an
 
 ### 1. The server
 
-**On a Windows laptop**
+**On a Windows PC or laptop**
 
-1. Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) and extract it.
-2. Install [Python](https://www.python.org/downloads/) 3.10 or newer (tick **Add Python to PATH**).
-3. In the folder, run `py -m pip install -r requirements.txt`, then `py localflix.py`.
-4. Use the menu to choose your movies folder, then choose **Start**.
+1. Download [LocalFlix-Windows.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) and open it.
+2. Pick your movies folder, then click the red Play button. (`ffmpeg` is built in, and LocalFlix stays quietly in your system tray while you watch.)
+
+*(Prefer the Python command-line server for Linux or Termux? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) instead.)*
 
 **On an Android phone**
 

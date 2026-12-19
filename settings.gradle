@@ -1,0 +1,11 @@
+// One Gradle build for every Kotlin part of LocalFlix.
+//   core/          shared server: HTTP API, library, posters, subtitles, discovery (no Android, no Windows code)
+//   apps/windows/  Windows app                 -> :windows
+//   apps/phone/    Android phone-as-server app -> :phone
+//   apps/tv/       Android TV app (client)     -> :tv
+rootProject.name = "LocalFlix"
+
+include ':core', ':windows', ':phone', ':tv'
+project(':windows').projectDir = file('apps/windows')
+project(':phone').projectDir = file('apps/phone')
+project(':tv').projectDir = file('apps/tv')

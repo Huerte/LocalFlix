@@ -1,20 +1,21 @@
-# Local configuration and library data (server)
-/server/config.json
-/server/localflix_data/
-/server/ffmpeg.exe
-/server/ffprobe.exe
-# Same files at the repo root: where they were before the move into server/.
-# Kept so that an old config.json (with your own paths) can never be committed by mistake.
+# Python server: your own settings and library data
+/python-server/config.json
+/python-server/localflix_data/
+/python-server/ffmpeg.exe
+/python-server/ffprobe.exe
+/python-server/tv_monitor.json
+/python-server/tv_monitor.server.pid
+/python-server/tv_monitor.log
+# Same files in their older places (server/ and the repo root), so an old config.json with your paths is never committed.
+/server/
 /config.json
 /localflix_data/
 /ffmpeg.exe
 /ffprobe.exe
-/tv_monitor.json
-/tv_monitor.server.pid
-/tv_monitor.log
-# Local Android SDK path (TV app)
-/android-tv/local.properties
-/android-server/local.properties
+/tv_monitor.*
+
+# Local Android SDK path
+local.properties
 .env
 .env.*
 !.env.example
@@ -22,7 +23,6 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
 venv/
 env/
@@ -30,10 +30,10 @@ env/
 .coverage
 htmlcov/
 
-# Gradle and Android builds
+# Gradle, Kotlin and Android builds
 .gradle/
+.kotlin/
 **/build/
-/android-tv/captures/
 *.apk
 *.aab
 *.ap_
@@ -50,11 +50,8 @@ htmlcov/
 Thumbs.db
 *.log
 
-# TV monitor settings (your Wi-Fi name and TV address)
-/server/tv_monitor.json
-/server/tv_monitor.server.pid
-/server/tv_monitor.log
-
 # Files made by the release workflow
 /LocalFlix-Server/
 /LocalFlix-Server.zip
+/LocalFlix-Windows.msi
+/LocalFlix-Windows.exe

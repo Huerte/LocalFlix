@@ -2,6 +2,18 @@
 
 Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- **Windows app** (`LocalFlix-Windows.msi`): the server with a window, no Python or terminal. Pick a folder, click the red Play button. Tray icon, keeps the PC awake while sharing, one-click Windows Firewall rule, start with Windows, start with the TV, and the poster picker. `ffmpeg` is included
+- `.\gradlew.bat :windows:renderPreviews` draws every Windows screen to a picture, to check UI changes without running the app
+
+### Changed
+- Phone app: the glow around the red Play button now beats (two quick pulses, then a rest) instead of standing still. The Windows app uses the same beat
+- The server code is written once, in Kotlin (`core/`), and shared by the Windows app and the phone app
+- New folder layout: `core/`, `apps/windows/`, `apps/phone/`, `apps/tv/`, `web/` (the web player), `python-server/`, `testdata/`. All Kotlin parts are one Gradle build: open the repo root in Android Studio
+- The version number for all Kotlin apps is set once, in `gradle.properties`
+
 ## [2.3.0] - 2026-12-19
 
 ### Added

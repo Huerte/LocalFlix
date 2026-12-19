@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.sarge.localflix.server'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.sarge.localflix.server"
+        minSdk 24
+        targetSdk 34
+        versionCode 2
+        versionName localflixVersion
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv("LOCALFLIX_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("LOCALFLIX_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("LOCALFLIX_KEY_ALIAS")
+                keyPassword System.getenv("LOCALFLIX_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig System.getenv("LOCALFLIX_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += "$buildDir/generated/webui"
+        }
+    }
+}
+
+tasks.register('copyWebUi', Copy) {
+    from rootProject.file('web')
+    into "$buildDir/generated/webui/static"
+}
+preBuild.dependsOn 'copyWebUi'
+
+dependencies {
+    implementation project(':core')
+    implementation 'androidx.core:core-ktx:1.12.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
+}

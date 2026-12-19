@@ -1,15 +1,16 @@
-# Makes a GitHub Release when I push a version tag, for example:
+# Makes a GitHub Release when pushing a version tag, for example:
 #   git tag v2.3.0
 #   git push origin v2.3.0
 #
-# The Release gets three files with fixed names, so the links in the README always work:
-#   LocalFlix-Server.zip   the Python server (Windows laptop, or Termux on a phone)
-#   LocalFlix-TV.apk       the Android TV app
+# The Release gets four files with fixed names, so the links in the README always work:
+#   LocalFlix-Windows.msi  the standalone Windows desktop app (with bundled ffmpeg)
 #   LocalFlix-Phone.apk    the Android phone-as-server app
+#   LocalFlix-TV.apk       the Android TV app
+#   LocalFlix-Server.zip   the Python CLI server (Linux, macOS, or Termux)
 #
-# Signing: if the repository has these secrets, the APKs are signed with my own key and update in place:
+# Signing: if the repository has these secrets, the APKs are signed with your key and update in place:
 #   LOCALFLIX_KEYSTORE_BASE64, LOCALFLIX_KEYSTORE_PASSWORD, LOCALFLIX_KEY_ALIAS, LOCALFLIX_KEY_PASSWORD
-# Without them the APKs are signed with a throwaway debug key (they install, but cannot update an older build).
+# Without them the APKs are signed with a debug key (they install, but cannot update an older build).
 
 name: Release
 
@@ -36,28 +37,30 @@ jobs:
       - name: Verify git tag matches VERSION
         run: |
           TAG="${{ github.ref_name }}"
-          VER=$(python -c "import sys; sys.path.insert(0, 'server'); from lf.core import VERSION; print(VERSION)")
+          VER=$(python -c "import sys; sys.path.insert(0, 'python-server'); from lf.core import VERSION; print(VERSION)")
           if [ "$TAG" != "v$VER" ]; then
             echo "Error: Git tag $TAG does not match lf.core VERSION v$VER"
             exit 1
           fi
 
       - name: Check that the server code compiles
-        run: python -m compileall -q server
+        run: python -m compileall -q python-server
 
       - name: Build LocalFlix-Server.zip
         run: |
           mkdir LocalFlix-Server
-          cp -r server/. LocalFlix-Server/
+          cp -r python-server/. LocalFlix-Server/
+          cp -r web LocalFlix-Server/static
+          rm -rf LocalFlix-Server/tests
           cp LICENSE LocalFlix-Server/
           cat > LocalFlix-Server/README.txt <<'TXT'
-          LocalFlix server
-          ================
+          LocalFlix CLI server
+          ====================
           Start here: https://github.com/Huerte/LocalFlix/blob/main/docs/setup-guide.md
 
-          Quick start (Windows, Python 3.10 or newer):
-            py -m pip install -r requirements.txt
-            py localflix.py
+          Quick start (Python 3.10 or newer):
+            python3 -m pip install -r requirements.txt
+            python3 localflix.py
           TXT
           find LocalFlix-Server -name "__pycache__" -type d -prune -exec rm -rf {} +
           zip -r LocalFlix-Server.zip LocalFlix-Server
@@ -72,9 +75,11 @@ jobs:
     strategy:
       matrix:
         include:
-          - dir: android-tv
+          - task: :tv:assembleRelease
+            built: apps/tv/build/outputs/apk/release/tv-release.apk
             name: LocalFlix-TV.apk
-          - dir: android-server
+          - task: :phone:assembleRelease
+            built: apps/phone/build/outputs/apk/release/phone-release.apk
             name: LocalFlix-Phone.apk
     steps:
       - name: Get the code
@@ -101,19 +106,49 @@ jobs:
           fi
 
       - name: Build the app
-        working-directory: ${{ matrix.dir }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk "../${{ matrix.name }}"
+          ./gradlew ${{ matrix.task }} --no-daemon
+          cp "$GITHUB_WORKSPACE/${{ matrix.built }}" "$GITHUB_WORKSPACE/${{ matrix.name }}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}
 
+  windows-msi:
+    runs-on: windows-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install ffmpeg for bundling
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress
+          $ffDir = Split-Path (Get-Command ffmpeg.exe).Source -Parent
+          echo "LOCALFLIX_FFMPEG_DIR=$ffDir" >> $env:GITHUB_ENV
+
+      - name: Build Windows MSI installer
+        shell: pwsh
+        run: |
+          .\gradlew.bat :windows:packageMsi --no-daemon
+          $msi = Get-ChildItem "apps/windows/build/compose/binaries/main/msi/*.msi" | Select-Object -First 1
+          Copy-Item $msi.FullName "LocalFlix-Windows.msi" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalFlix-Windows.msi
+          path: LocalFlix-Windows.msi
+
   publish:
-    needs: [server-zip, apks]
+    needs: [server-zip, apks, windows-msi]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -125,17 +160,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/LocalFlix-Server.zip
-            dist/LocalFlix-TV.apk
+            dist/LocalFlix-Windows.msi
             dist/LocalFlix-Phone.apk
+            dist/LocalFlix-TV.apk
+            dist/LocalFlix-Server.zip
           generate_release_notes: true
           body: |
             ## Download
 
             | I want to... | File |
             |---|---|
-            | Run the server on a Windows laptop | [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) |
+            | Run the server on a Windows PC or laptop | [LocalFlix-Windows.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) |
             | Use an Android phone as the server | [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) |
             | Watch on an Android TV | [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) |
+            | Run the Python CLI server (Linux / Termux) | [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) |
 
             See [CHANGELOG.md](https://github.com/Huerte/LocalFlix/blob/main/CHANGELOG.md) for what changed.

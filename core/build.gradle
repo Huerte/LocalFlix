@@ -1,0 +1,43 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+    }
+}
+
+dependencies {
+    api 'org.nanohttpd:nanohttpd:2.3.1'
+    // Android provides org.json in android.jar; JVM consumers declare implementation on org.json.
+    compileOnly 'org.json:json:20231013'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
+}
+
+tasks.withType(Test).configureEach {
+    inputs.file(rootProject.file('testdata/title_cases.json'))
+    inputs.file(rootProject.file('testdata/subtitle_cases.json'))
+}
+
+
+// LOCALFLIX_VERSION comes from localflixVersion in gradle.properties, so every app reports the same version.
+def versionSrc = layout.buildDirectory.dir("generated/version")
+def generateVersion = tasks.register('generateVersion') {
+    def v = localflixVersion
+    inputs.property 'version', v
+    outputs.dir versionSrc
+    doLast {
+        def f = versionSrc.get().file("com/sarge/localflix/core/domain/Version.kt").asFile
+        f.parentFile.mkdirs()
+        f.text = "package com.sarge.localflix.core.domain\n\n/** Generated from localflixVersion in gradle.properties. */\nconst val LOCALFLIX_VERSION = \"$v\"\n"
+    }
+}
+sourceSets.main.kotlin.srcDir(generateVersion)

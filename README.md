@@ -35,7 +35,7 @@ A real TV app, made for the remote. Posters, continue watching, subtitles, audio
 
 ## Use a phone as the server
 
-No laptop needed. Install the phone app, pick your movies folder and tap the logo. The TV finds the phone by itself. Posters are matched automatically, and you can change any of them from the app.
+No laptop needed. Install the phone app, pick your movies folder and tap the red Play button. The TV finds the phone by itself. Posters are matched automatically, and you can change any of them from the app.
 
 ## Posters that look right
 
@@ -61,7 +61,7 @@ You need two things: something that **keeps the movies** (a Windows laptop or an
 **On an Android phone**
 
 1. Download [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) and open it. Allow installs from this source if asked.
-2. Pick your movies folder, then tap the big logo.
+2. Pick your movies folder, then tap the red Play button.
 
 ### 2. The TV app
 
@@ -73,7 +73,7 @@ Every step with pictures-in-words, for people who have never done this: [setup g
 
 ## How to use it
 
-1. Start the server (laptop menu, or the logo on the phone).
+1. Start the server (laptop menu, or the red Play button on the phone).
 2. Open LocalFlix on the TV. Pick a movie and press OK.
 3. In the player: **Left / Right** to skip (hold to scrub), **OK** to pause, **Up** for subtitles, audio and picture size.
 4. Add movies by copying files into the movies folder. They show up after a refresh.

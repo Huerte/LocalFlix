@@ -5,7 +5,7 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 ## [2.3.0] - 2026-12-19
 
 ### Added
-- **Android phone server app** (`android-server/`): turn a phone into the server with no Termux. Pick a folder, tap the logo. Includes subtitles (sidecar files, a subtitle folder, upload from a device), automatic posters, a poster picker (IMDb with no setup, TMDB with your own free key), and the library and poster editor inside the app. Download: `LocalFlix-Phone.apk`
+- **Android phone server app** (`android-server/`): turn a phone into the server with no Termux. Pick a folder, tap the red Play button. Includes subtitles (sidecar files, a subtitle folder, upload from a device), automatic posters, a poster picker (IMDb with no setup, TMDB with your own free key), and the library and poster editor inside the app. Download: `LocalFlix-Phone.apk`
 - **Terminal menu** for the Python server: `py localflix.py` opens a menu (arrow keys and Enter) to choose the movie folder, change settings and start. `py localflix.py start` skips it. The settings are saved in `config.json`
 - New logo for the project, the TV app, the phone app and the web page
 - Poster picker in the web page (Choose poster): matches from the internet, frames from the movie, a link or a file. Shown when the server supports it

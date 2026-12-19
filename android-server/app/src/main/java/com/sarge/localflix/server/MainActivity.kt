@@ -27,7 +27,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * The only screen most people ever see. Three states: no folder yet, ready (the logo is the Start button),
+ * The only screen most people ever see. Three states: no folder yet, ready (a round red Play button starts sharing),
  * and sharing (address). Technical options are behind the sliders icon.
  */
 class MainActivity : Activity() {
@@ -163,9 +163,9 @@ class MainActivity : Activity() {
             .setPositiveButton("Copy") { _, _ -> copy(address) }.setNegativeButton("Close", null).show()
     }
 
-    /** The LocalFlix mark. When [start] is set it is also the Start button (it is a play button, after all). */
+    /** The LocalFlix mark, or (when [start] is set) a round red Play button that starts sharing. */
     private fun logo(sizeDp: Int, start: Boolean) = ImageView(this).apply {
-        setImageResource(R.drawable.ic_logo)
+        setImageResource(if (start) R.drawable.ic_start else R.drawable.ic_logo)
         layoutParams = LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp))
         if (start) {
             contentDescription = "Start sharing"; isClickable = true

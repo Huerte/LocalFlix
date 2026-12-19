@@ -148,6 +148,31 @@ class LocalFlixHttpServerTest {
         assertEquals(120.0, prog.getJSONObject(0).getDouble("t"), 0.01)
     }
 
+    @Test
+    fun savesOverviewWithPosterAndClearsItOnReset() {
+        val mid = JSONArray(httpGet("/api/movies")).getJSONObject(0).getString("id")
+        assertEquals("", JSONObject(httpGet("/api/movies/$mid")).getString("overview"))
+
+        val img = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        img.createContext("/p.jpg") { ex ->
+            val bytes = "FAKEJPEG".toByteArray()
+            ex.sendResponseHeaders(200, bytes.size.toLong())
+            ex.responseBody.use { it.write(bytes) }
+        }
+        img.start()
+        try {
+            val url = "http://127.0.0.1:${img.address.port}/p.jpg"
+            httpPost("/api/poster/$mid", JSONObject().put("url", url).put("overview", "  A linguist meets aliens.  ").toString())
+            assertEquals("A linguist meets aliens.", JSONObject(httpGet("/api/movies/$mid")).getString("overview"))
+            assertEquals("A linguist meets aliens.", File(dataDir, "overviews.json").readText().let { JSONObject(it).getString(mid) })
+
+            httpPost("/api/poster/$mid", """{"reset":true}""")
+            assertEquals("", JSONObject(httpGet("/api/movies/$mid")).getString("overview"))
+        } finally {
+            img.stop(0)
+        }
+    }
+
     private fun httpGet(path: String): String {
         val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         return try {

@@ -13,6 +13,7 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - `.\gradlew.bat :windows:renderPreviews` renders every Windows screen to an image to check UI changes without running the app
 - New logo for the project, the TV app, the phone app and the web page
 - Poster picker in the web page (Choose poster): matches from the internet, frames from the movie, a link or a file. Shown when the server supports it
+- Picking an online poster now also saves the movie's brief info (TMDB overview, or the cast line from IMDb) next to the posters and shows it in the movie details. Video files are never touched; going back to the automatic poster clears it
 - The release now attaches `LocalFlix-Windows-Setup.exe`, `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`, with direct links in the README and the guides
 - Phone app: built-in ffmpeg, used only as a guard. Movies still go to the TV as they are; only when the TV cannot play one does the phone repack it (light) or convert it (heavy, up to 720p). Built on GitHub from the official ffmpeg source and checked by SHA-256
 

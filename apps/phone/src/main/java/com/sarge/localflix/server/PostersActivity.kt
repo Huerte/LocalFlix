@@ -239,7 +239,7 @@ class PostersActivity : Activity() {
                 if (list.length() == 0) { note(matchesBox, if (r.isNull("error")) "Nothing found. Try another name." else r.optString("error")); return@ui }
                 matchesBox.removeAllViews()
                 grid(matchesBox, (0 until list.length()).map { list.getJSONObject(it) }, { it.getString("thumb") }, { "${it.optString("label")}  ·  ${it.optString("src")}" }) { c ->
-                    apply(id, JSONObject().put("url", c.getString("full")), "Poster changed.")
+                    apply(id, JSONObject().put("url", c.getString("full")).put("overview", c.optString("overview")), "Poster changed.")
                 }
             }
         }

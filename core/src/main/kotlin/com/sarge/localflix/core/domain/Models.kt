@@ -58,6 +58,7 @@ class PosterCandidate(
     val label: String,
     val thumb: String,
     val full: String,
+    val overview: String = "",
 )
 
 class VideoTrackInfo(val codec: String?, val width: Int?, val height: Int?)

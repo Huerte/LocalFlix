@@ -5,6 +5,7 @@ import com.sarge.localflix.core.domain.MovieItem
 import com.sarge.localflix.core.domain.StoragePort
 import com.sarge.localflix.core.domain.VideoInspectorPort
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
@@ -25,6 +26,8 @@ class PosterRepository(
     private val dir = File(dataDir, "posters").apply { mkdirs() }
     private val frameDir = File(cacheDir, "frames").apply { mkdirs() }
     private val customFile = File(dataDir, "posters_custom.json")
+    private val overviewFile = File(dataDir, "overviews.json")
+    private val overviews = ConcurrentHashMap<String, String>()
     private val customIds = ConcurrentHashMap.newKeySet<String>()
     private val failed = ConcurrentHashMap.newKeySet<String>()
     private val queued = ConcurrentHashMap.newKeySet<String>()
@@ -34,6 +37,7 @@ class PosterRepository(
     init {
         customIds.addAll(initialCustomIds)
         loadCustomFlags()
+        loadOverviews()
         if (initialCustomIds.isNotEmpty()) persistCustomFlags()
         Thread({
             while (!Thread.currentThread().isInterrupted) {
@@ -60,6 +64,15 @@ class PosterRepository(
     fun file(id: String): File = File(dir, "$id.jpg")
     fun frameFile(id: String, index: Int): File = File(File(frameDir, id), "$index.jpg")
     fun pendingCount(): Int = queued.size
+    fun overview(id: String): String = overviews[id].orEmpty()
+
+    /** Saves (or, when blank, clears) the brief info chosen with a poster. Kept beside the posters, never in the video file. */
+    fun setOverview(id: String, text: String?) {
+        val t = text?.trim().orEmpty()
+        if (t.isEmpty()) overviews.remove(id) else overviews[id] = t.take(2000)
+        persistOverviews()
+    }
+
     fun duration(id: String): Double? = durations[id]
 
     fun state(movie: MovieItem): Pair<String, Long> {
@@ -108,6 +121,7 @@ class PosterRepository(
         clearThumbs(id)
         customIds -= id
         persistCustomFlags()
+        setOverview(id, null)
         failed -= id
         catalog.get(id)?.let { schedule(listOf(it)) }
     }
@@ -188,6 +202,22 @@ class PosterRepository(
         runCatching {
             val arr = JSONArray(customFile.readText(Charsets.UTF_8))
             for (i in 0 until arr.length()) customIds += arr.getString(i)
+        }
+    }
+
+    private fun loadOverviews() {
+        if (!overviewFile.isFile) return
+        runCatching {
+            val o = JSONObject(overviewFile.readText(Charsets.UTF_8))
+            o.keys().forEach { overviews[it] = o.getString(it) }
+        }
+    }
+
+    private fun persistOverviews() {
+        runCatching {
+            val o = JSONObject()
+            overviews.forEach { (k, v) -> o.put(k, v) }
+            overviewFile.writeText(o.toString(), Charsets.UTF_8)
         }
     }
 

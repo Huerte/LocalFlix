@@ -140,7 +140,7 @@ class LocalFlixHttpServer(
         val obj = HttpSerializers.moviePublicJson(m, posters, probe?.duration)
             .put("tracks", HttpSerializers.tracksJson(m, catalog))
             .put("probe", HttpSerializers.probeJson(probe))
-            .put("overview", "")
+            .put("overview", posters.overview(id))
             .put("next", next ?: JSONObject.NULL)
         return json(Response.Status.OK, obj)
     }

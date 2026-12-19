@@ -48,7 +48,7 @@ object OnlinePosterClient {
             val y = r.optInt("y", 0)
             val rank = (if (year != null && y == year) 0 else 4) + (if (kind == "movie") 0 else 2) + (if (i < 3) 0 else 1)
             val label = r.optString("l") + if (y > 0) " ($y)" else ""
-            ranked += rank to PosterCandidate("IMDb", label, img.replace("._V1_.", "._V1_UX300_."), img)
+            ranked += rank to PosterCandidate("IMDb", label, img.replace("._V1_.", "._V1_UX300_."), img, r.optString("s").trim())
         }
         return ranked.sortedBy { it.first }.map { it.second }
     }
@@ -68,7 +68,7 @@ object OnlinePosterClient {
                 if (path.isEmpty() || path == "null") continue
                 val y = r.optString("release_date").take(4)
                 val label = r.optString("title") + if (y.isNotEmpty()) " ($y)" else ""
-                out += PosterCandidate("TMDB", label, "https://image.tmdb.org/t/p/w185$path", "https://image.tmdb.org/t/p/w500$path")
+                out += PosterCandidate("TMDB", label, "https://image.tmdb.org/t/p/w185$path", "https://image.tmdb.org/t/p/w500$path", r.optString("overview").trim())
             }
             return out
         }

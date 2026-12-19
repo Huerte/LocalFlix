@@ -7,7 +7,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -25,12 +24,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 
 /**
  * The only screen most people ever see. Three states: no folder yet, ready (the logo is the Start button),
- * and sharing (address and QR code). Technical options are behind the sliders icon.
+ * and sharing (address). Technical options are behind the sliders icon.
  */
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
@@ -139,14 +136,9 @@ class MainActivity : Activity() {
                     stage.addView(ui.outline("Network settings") { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) })
                 } else {
                     stage.addView(ui.text(address, 26f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setTextIsSelectable(true); setPadding(0, ui.dp(20), 0, ui.dp(16)) })
-                    stage.addView(ImageView(this).apply {
-                        setImageBitmap(qr(address)); scaleType = ImageView.ScaleType.FIT_XY
-                        setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
-                        background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = ui.dp(16).toFloat() }
-                        layoutParams = LinearLayout.LayoutParams(ui.dp(204), ui.dp(204))
-                    })
                     stage.addView(ui.text("The LocalFlix TV app finds this phone by itself.", 14f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(20)) })
                 }
+                stage.addView(ui.primary("Open library") { startActivity(Intent(this, LibraryActivity::class.java)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(12) })
                 val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 if (address != null) buttons.addView(ui.outline("Copy address") { copy(address) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(8) })
                 buttons.addView(ui.outline("Stop", danger = true) { ServerService.stop(this) }, LinearLayout.LayoutParams(if (address != null) 0 else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (address != null) 1f else 0f))
@@ -190,10 +182,4 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun qr(text: String): Bitmap {
-        val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0)
-        val bmp = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.ARGB_8888)
-        for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) Color.BLACK else Color.WHITE)
-        return Bitmap.createScaledBitmap(bmp, 400, 400, false)
-    }
 }

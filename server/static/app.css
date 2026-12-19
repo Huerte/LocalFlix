@@ -532,7 +532,7 @@ body:not(.pointer) .card:focus-visible .poster{box-shadow:var(--ring-card)}
 
 /* ---- LocalFlix TV app ---- */
 html.lftv,html.lftv *{cursor:none!important;-webkit-tap-highlight-color:transparent}
-html.lftv #btnQr,html.lftv #bFull,html.lftv #bPip,html.lftv .row-nav,html.lftv .skip{display:none!important}
+html.lftv #bFull,html.lftv #bPip,html.lftv .row-nav,html.lftv .skip{display:none!important}
 html.lftv :focus{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--accent)}
 html.lftv .card:focus{box-shadow:none;transform:scale(1.08)}
 html.lftv .card:focus .poster{box-shadow:var(--ring-card)}

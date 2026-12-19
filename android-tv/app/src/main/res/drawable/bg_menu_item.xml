@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Menu row: a light fill with a thin red marker on the left while focused. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
-        <shape android:shape="rectangle">
-            <solid android:color="#26FFFFFF" />
-            <stroke android:width="2dp" android:color="@color/white" />
-            <corners android:radius="9dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#2EFFFFFF" />
+                    <corners android:radius="9dp" />
+                </shape>
+            </item>
+            <item android:width="4dp" android:gravity="start|center_vertical" android:top="12dp" android:bottom="12dp" android:left="4dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/accent" />
+                    <corners android:radius="2dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item>
         <shape android:shape="rectangle">

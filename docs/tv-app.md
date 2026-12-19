@@ -23,17 +23,15 @@ You need:
 
 The TV app is an **app file** (it ends with `.apk`). You send this file to your TV.
 
-I put a ready app file on the [Releases page](https://github.com/Huerte/LocalFlix/releases/latest), so you can download it. If you want to change the app, or you prefer to build it yourself, the source code is in the `android-tv` folder of the project, and you can build it with the free **Android Studio**.
+There is a ready app file you can [download directly](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk). If you want to change the app, or you prefer to build it yourself, the source code is in the `android-tv` folder of the project, and you can build it with the free **Android Studio**.
 
 ## Part 1. Get the app file
 
 ### Way A. Download it (easiest)
 
-1. Open the **[latest release](https://github.com/Huerte/LocalFlix/releases/latest)** page in your browser.
-2. Scroll down to **Assets**. Click **LocalFlix-TV.apk**. The file goes to your **Downloads** folder.
+1. Click **[Download LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk)**. It is always the newest version. The file goes to your **Downloads** folder.
 
-> **If you do not see `LocalFlix-TV.apk` in the list:** I have not added the app file to that release yet. Use Way B, or open an issue and ask me.
-
+> **If the download does not start:** the newest release may still be building. Wait a few minutes and try again, or use Way B.
 Now go to Part 2. You do not need Way B.
 
 ### Way B. Build it yourself with Android Studio
@@ -183,7 +181,7 @@ In the player, the **Subtitles** and **Audio** buttons open a list. Subtitles st
 
 ## Update the app later
 
-Download the new `LocalFlix-TV.apk` from the [Releases page](https://github.com/Huerte/LocalFlix/releases/latest) (or build it again, Part 1.3) and run the install command again (Part 3, Way A). The `-r` keeps your saved laptop address.
+Download the new [`LocalFlix-TV.apk`](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) (or build it again, Part 1.3) and run the install command again (Part 3, Way A). The `-r` keeps your saved laptop address.
 
 ## Test list
 

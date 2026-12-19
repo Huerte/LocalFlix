@@ -11,12 +11,27 @@ android {
         applicationId "com.sarge.localflix"   // unchanged, so the app updates in place
         minSdk 21
         targetSdk 34
-        versionCode 4
-        versionName "2.2.0"
+        versionCode 5
+        versionName "2.3.0"
+    }
+
+    // Release signing comes from the environment (the release workflow sets it from repository secrets).
+    // Without it the build is signed with the debug key, which still installs but changes the signature between builds.
+    signingConfigs {
+        release {
+            def ks = System.getenv("LOCALFLIX_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("LOCALFLIX_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("LOCALFLIX_KEY_ALIAS")
+                keyPassword System.getenv("LOCALFLIX_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig System.getenv("LOCALFLIX_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

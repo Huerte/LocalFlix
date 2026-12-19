@@ -1085,7 +1085,11 @@
     if (root !== document) return genericMove(dir, root);   // dialogs: only a few buttons, plain search is fine
     const cur = document.activeElement;
     if (!cur || cur === document.body || !document.contains(cur)) {
-      return tvFocus($('.hero .btn.primary') || $('#bGrid .card') || $('.card') || $('.toolbar button'));
+      // Focus was lost (the list was redrawn, a dialog closed): the first key brings it back to the card the user was on,
+      // not to the top of the page. Only a page that never had focus starts at the top.
+      const back = (LF.lastCardEl && document.contains(LF.lastCardEl) && LF.lastCardEl)
+        || (LF.lastCardId && $('.card[data-id="' + LF.lastCardId + '"]'));
+      return tvFocus(back || $('.hero .btn.primary') || $('#bGrid .card') || $('.card') || $('.toolbar button'));
     }
     if (isCard(cur)) {
       const par = cur.parentElement;

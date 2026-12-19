@@ -140,6 +140,10 @@ class PlayerActivity : FragmentActivity() {
         b = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(b.root)
         hideSystemUi()
+        b.seekBar.setOnFocusChangeListener { _, has -> styleSeek(has) }
+        b.timeText.alpha = 0.75f
+        for (v in listOf<View>(b.btnBack, b.bBack10, b.bPlay, b.bFwd10, b.bSubs, b.bAudio, b.bAspect, b.bSet))
+            v.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(this, R.animator.focus_scale)
 
         resumeMs = (req.startSeconds * 1000).toLong()
         // If Android killed the activity during a background session (process death), req.startSeconds
@@ -589,17 +593,62 @@ class PlayerActivity : FragmentActivity() {
         if (t < 0) t = 0
         if (dur > 0 && t > dur - 1000) t = (dur - 1000).coerceAtLeast(0)
         pendingSeekMs = t
-        showControls(null)
-        updateUi()
+        if (!controlsOn) showControls(null) else scheduleHide()
+        renderSeek()
         ui.removeCallbacks(commitSeek)
-        ui.postDelayed(commitSeek, 500)
+        ui.postDelayed(commitSeek, 450)
     }
 
     /** Left/Right on the remote. Holding the key gives bigger steps (10 s, then 30 s, then 60 s). */
+    private var lastScrubAt = 0L
     private fun seekStep(direction: Int, repeat: Int) {
-        if (repeat > 0 && repeat % 4 != 0) return          // key repeat is very fast; act on every 4th
-        val sec = when { repeat >= 24 -> 60; repeat >= 12 -> 30; else -> 10 }
-        seekBy(direction * sec * 1000L)
+        val now = SystemClock.uptimeMillis()
+        if (repeat == 0) { lastScrubAt = now; seekBy(direction * 10_000L); return }      // one press = 10 s
+        // Held: move continuously. The speed follows how long the key has been down, and the movie length
+        // (a 3 hour film must not take a minute to cross), instead of jumping in coarse steps.
+        val dt = (now - lastScrubAt).coerceIn(0L, 120L)
+        lastScrubAt = now
+        val dur = durationMs()
+        val base = when { repeat < 8 -> 30.0; repeat < 24 -> 60.0; repeat < 48 -> 120.0; else -> 240.0 }
+        val rate = if (dur > 0) maxOf(base, dur / 1000.0 / 90.0 * (if (repeat >= 24) 1.0 else 0.0)) else base   // seconds per second
+        seekBy((direction * rate * dt).toLong())
+    }
+
+    /** Key let go: apply the move now instead of waiting out the pause, so the picture follows the finger. */
+    private fun seekReleased() {
+        if (pendingSeekMs < 0) return
+        ui.removeCallbacks(commitSeek)
+        ui.postDelayed(commitSeek, 120)
+    }
+
+    /** Cheap redraw for seeking: only the bar, the dot, the bubble and the time. */
+    private fun renderSeek() {
+        val dur = durationMs()
+        val pos = logicalPos()
+        val frac = if (dur > 0) (pos.toDouble() / dur).coerceIn(0.0, 1.0).toFloat() else 0f
+        b.seekProgress.progress = (frac * 1000).toInt()
+        b.timeText.text = if (dur > 0) "${fmt(pos)} / ${fmt(dur)}" else fmt(pos)
+        placeSeekMarkers(frac, pos)
+    }
+
+    private fun placeSeekMarkers(frac: Float, pos: Long) {
+        val w = b.seekProgress.width
+        if (w <= 0) return
+        val x = w * frac
+        b.seekThumb.translationX = x - b.seekThumb.width / 2f
+        val bub = b.seekBubble
+        bub.text = fmt(pos)
+        val bw = if (bub.width > 0) bub.width else dp(70)
+        bub.translationX = (x - bw / 2f).coerceIn(0f, (w - bw).toFloat().coerceAtLeast(0f))
+    }
+
+    /** The remote is on the seek bar: it thickens, the dot and the time bubble appear. No frame. */
+    private fun styleSeek(focused: Boolean) {
+        b.seekProgress.animate().scaleY(if (focused) 2.0f else 1f).setDuration(120).start()
+        val s = if (focused) 1f else 0f
+        b.seekThumb.animate().scaleX(s).scaleY(s).setDuration(120).start()
+        b.seekBubble.animate().alpha(s).setDuration(120).start()
+        b.timeText.animate().alpha(if (focused) 1f else 0.75f).setDuration(120).start()
     }
 
     private val commitSeek = Runnable {
@@ -1296,12 +1345,7 @@ class PlayerActivity : FragmentActivity() {
             val buf = player?.bufferedPosition ?: 0L
             b.seekProgress.secondaryProgress = if (dur > 0) ((offsetMs + buf) * 1000 / dur).toInt().coerceIn(0, 1000) else 0
             b.timeText.text = if (dur > 0) "${fmt(pos)} / ${fmt(dur)}" else fmt(pos)
-            // The white dot of the web seek bar: only while the bar has focus.
-            val th = b.seekThumb
-            if (b.seekBar.hasFocus() && b.seekProgress.width > 0) {
-                th.visibility = View.VISIBLE
-                th.translationX = b.seekProgress.width * (b.seekProgress.progress / 1000f) - th.width / 2f
-            } else if (th.visibility != View.INVISIBLE) th.visibility = View.INVISIBLE
+            placeSeekMarkers(if (dur > 0) (pos.toDouble() / dur).coerceIn(0.0, 1.0).toFloat() else 0f, pos)
         }
         drawCue()
     }
@@ -1367,7 +1411,7 @@ class PlayerActivity : FragmentActivity() {
             // Controls hidden: the remote is a plain player remote.
             when {
                 k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (down) { showControls(b.seekBar); seekStep(if (k == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, e.repeatCount) }
+                    if (down) { if (!controlsOn) showControls(b.seekBar); seekStep(if (k == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, e.repeatCount) } else seekReleased()
                     return true
                 }
                 k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -1384,7 +1428,7 @@ class PlayerActivity : FragmentActivity() {
         val f = currentFocus
         if (f === b.seekBar) {
             if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                if (down) seekStep(if (k == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, e.repeatCount)
+                if (down) seekStep(if (k == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, e.repeatCount) else seekReleased()
                 return true
             }
             if (isOk) { if (down && e.repeatCount == 0) togglePlay(); return true }

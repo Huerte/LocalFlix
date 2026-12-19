@@ -64,7 +64,7 @@ class Ui(private val ctx: Context) {
         background = ripple(shape(color(R.color.surface2), color(R.color.line), 16))
         isClickable = true; setOnClickListener { onClick() }
         addView(ImageView(ctx).apply {
-            setImageResource(icon); imageTintList = ColorStateList.valueOf(color(R.color.warn))
+            setImageResource(icon); imageTintList = ColorStateList.valueOf(color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply { bottomMargin = dp(10) }
         })
         addView(text(label, 16f, color(R.color.text), medium = true).apply { gravity = Gravity.CENTER })

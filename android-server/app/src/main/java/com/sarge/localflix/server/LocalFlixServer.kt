@@ -8,7 +8,7 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
 
-const val VERSION = "0.1.0"
+const val VERSION = "2.3.0"
 
 /**
  * Same HTTP API as the Python server (server/lf/server.py), so the web interface and the TV app work unchanged.

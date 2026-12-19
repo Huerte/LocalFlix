@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Square - / + button of the subtitle appearance rows: grey, white ring when focused. -->
+<!-- Square - / + button: grey, lighter fill while focused. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#40FFFFFF" />
-            <stroke android:width="3dp" android:color="@color/white" />
+            <solid android:color="#66FFFFFF" />
             <corners android:radius="10dp" />
         </shape>
     </item>

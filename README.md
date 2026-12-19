@@ -1,100 +1,98 @@
-# LocalFlix
+<h1 align="center">
+  <img src="docs/images/icon.png" alt="" width="56" height="56" align="absmiddle">&nbsp;LocalFlix
+</h1>
 
-Stream your personal movie library to any phone, tablet or TV on your Wi-Fi, from a Windows laptop or an Android phone. No account, no subscription.
+<p align="center"><b>Your own movies, on your TV. No internet, no subscription, no account.</b></p>
 
-[![Latest release](https://img.shields.io/github/v/release/Huerte/LocalFlix)](https://github.com/Huerte/LocalFlix/releases/latest)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)](docs/setup-guide.md#step-1-install-python)
-[![Android TV](https://img.shields.io/badge/Android%20TV-app-3DDC84.svg)](docs/tv-app.md)
+<p align="center">
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Huerte/LocalFlix?color=E50914"></a>
+  <a href="https://github.com/Huerte/LocalFlix/actions/workflows/ci.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/Huerte/LocalFlix/ci.yml?branch=main"></a>
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Android%20TV-blue">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Huerte/LocalFlix"></a>
+</p>
 
-## About
+<p align="center"><img src="docs/images/hero.png" alt="LocalFlix" width="860"></p>
 
-LocalFlix is a small program that reads one folder of movies and shows them as a web page. It runs on a Windows laptop. It can also run on an Android phone with the free Termux app, so you do not need a laptop (it should work, but I have not tested it on every phone). Any phone, tablet, TV or computer on the same Wi-Fi can open that page and play the movies. The Wi-Fi can come from a home router or from a phone hotspot. An Android TV app shows the same page and plays movies with a better player, so it opens more kinds of files than a TV browser. Nothing leaves your own network, and you do not need internet to watch.
+<p align="center">
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip"><b>Download for Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk"><b>Download for Android phone</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk"><b>Download for Android TV</b></a>
+  &nbsp;·&nbsp;
+  <a href="#how-to-install">How to install</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Huerte/LocalFlix/issues">Report a problem</a>
+</p>
 
-- Home rows made from your folders, a Browse page with filters, and search
-- Posters made from your video files (needs ffmpeg), or from TMDB if you give it a key
-- Subtitles from a folder, from the video itself, or sent from your device
-- Continue where you stopped, and a question for the next file in the folder
-- Movies that a device cannot play are changed while they play (needs ffmpeg)
-- A TV app made for the remote control, with no mouse pointer
-- Runs on a Windows laptop, or on an Android phone with Termux
-- Works with a home router or with a phone hotspot (no internet needed to watch)
+---
 
-## Download
+LocalFlix plays the movies you already have. One device (a Windows laptop or an Android phone) keeps the files. Your TV, phones and tablets on the same Wi-Fi watch them from there. Nothing leaves your home network.
 
-You do not need the whole project to run LocalFlix. Get only what you need from the **[Releases page](https://github.com/Huerte/LocalFlix/releases/latest)**:
+## Watch on the TV
 
-| I want to... | Download | Then read |
-|---|---|---|
-| Run the server (Windows laptop, or Android phone with Termux) | `LocalFlix-Server.zip` | [Setup guide](docs/setup-guide.md) |
-| Put the app on my Android TV | `LocalFlix-TV.apk` | [TV app guide](docs/tv-app.md) |
+A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Movies your TV cannot play are converted on the fly.
 
-The green **Code** button on this page gives you the whole project, with the TV app source too. You only need that if you want to change the code or build the TV app yourself.
+## Use a phone as the server
 
-## New here? Start with the setup guide
+No laptop needed. Install the phone app, pick your movies folder and tap the logo. The TV finds the phone by itself. Posters are matched automatically, and you can change any of them from the app.
 
-Read the **[Complete setup guide](docs/setup-guide.md)**. It explains every step in simple words, from installing Python to watching on your TV. You do not need to know about computers.
+## Posters that look right
 
-## Quick start (for people who know PowerShell)
+Posters come from the movie file or a frame of it. If one is wrong, choose another: a match from the internet, a frame from the movie, a link or a file. Works from the TV, a browser or the phone app.
 
-You need Windows 10 or 11, Python 3.10 or newer, and ffmpeg (optional, but recommended). Download and extract `LocalFlix-Server.zip`, open PowerShell in the extracted folder, then:
+## Subtitles
 
-```powershell
-py -m pip install -r requirements.txt
-py localflix.py
-```
+Put an `.srt` or `.vtt` file next to the movie, or upload one from any device. Size, colour and position can be changed while you watch.
 
-That opens a menu: choose your movie folder, then **Start**. Arrow keys and Enter, nothing to memorise. To skip the menu, run `py localflix.py start`, or `py localflix.py --movies "D:\Films"` for one run with another folder. `py localflix.py --help` lists every option.
+## How to install
 
-If you cloned the repo instead of using the ZIP, run `cd server` first.
+You need two things: something that **keeps the movies** (a Windows laptop or an Android phone), and the **TV app**.
 
-LocalFlix prints the address for your phone or TV, for example `http://192.168.1.33:8080`. Open it on any device on the same Wi-Fi. If a phone or TV cannot connect, Windows is probably blocking it. See [Step 7 of the setup guide](docs/setup-guide.md#step-7-let-phones-and-tvs-connect).
+### 1. The server
 
-## Documentation
+**On a Windows laptop**
 
-| What you want to do | Guide |
-|---|---|
-| Install everything and watch your first movie (Python, ffmpeg, firewall, fixed address, phone and TV) | [docs/setup-guide.md](docs/setup-guide.md) |
-| Name your folders and files so titles and groups look right | [docs/library.md](docs/library.md) |
-| Put the LocalFlix app on an Android TV | [docs/tv-app.md](docs/tv-app.md) |
-| Add subtitles and fix the timing | [docs/subtitles.md](docs/subtitles.md) |
-| Start LocalFlix by itself when your TV is on | [docs/tv-autostart.md](docs/tv-autostart.md) |
-| Use an Android phone as the server, with no laptop (Termux) | [docs/phone-server.md](docs/phone-server.md) |
-| Use a phone hotspot instead of a router | [docs/hotspot.md](docs/hotspot.md) |
-| Fix a problem | [docs/troubleshooting.md](docs/troubleshooting.md) |
+1. Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) and extract it.
+2. Install [Python](https://www.python.org/downloads/) 3.10 or newer (tick **Add Python to PATH**).
+3. In the folder, run `py -m pip install -r requirements.txt`, then `py localflix.py`.
+4. Use the menu to choose your movies folder, then choose **Start**.
 
-## Project layout
+**On an Android phone**
 
-```
-server/                   everything you need to run LocalFlix (this is what LocalFlix-Server.zip contains)
-  localflix.py            server entry point and terminal menu
-  lf/                     server code: library scan, posters, media, routes
-  static/                 web interface (HTML, CSS, JS)
-  requirements.txt        Python packages
-  fix_firewall.ps1        removes the hidden python.exe block rule
-  tv_monitor.py           starts the server when your TV is on the Wi-Fi
-  install_tv_monitor_task.ps1
-android-tv/               Android TV app (Kotlin), open this folder in Android Studio
-docs/                     guides (written in simple words)
-.github/workflows/        release.yml builds LocalFlix-Server.zip for each release
-```
+1. Download [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) and open it. Allow installs from this source if asked.
+2. Pick your movies folder, then tap the big logo.
 
-I make a release by pushing a version tag. The [release workflow](.github/workflows/release.yml) then packs the `server/` folder into `LocalFlix-Server.zip` and adds it to the [Releases page](https://github.com/Huerte/LocalFlix/releases/latest).
+### 2. The TV app
 
-## Contributing
+1. Download [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk).
+2. Install it on your Android TV (steps in the [TV app guide](docs/tv-app.md)).
+3. Open it. It finds the server on its own.
 
-Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Every step with pictures-in-words, for people who have never done this: [setup guide](docs/setup-guide.md). Running from source, or a developer? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License
+## How to use it
 
-LocalFlix is free software under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+1. Start the server (laptop menu, or the logo on the phone).
+2. Open LocalFlix on the TV. Pick a movie and press OK.
+3. In the player: **Left / Right** to skip (hold to scrub), **OK** to pause, **Up** for subtitles, audio and picture size.
+4. Add movies by copying files into the movies folder. They show up after a refresh.
 
-## Android phone server (no Termux)
+More: [library](docs/library.md) · [subtitles](docs/subtitles.md) · [phone server](docs/phone-server.md) · [start with the TV](docs/tv-autostart.md) · [hotspot](docs/hotspot.md) · [troubleshooting](docs/troubleshooting.md)
 
-`android-server/` is a native Android app that turns a phone into the server: pick a folder, tap the logo, done. It has subtitles, automatic posters, and a poster picker (IMDb with no setup, TMDB with your own free key from [themoviedb.org](https://www.themoviedb.org/settings/api)). Open the folder in Android Studio to build it. The Termux route in the docs still works.
+> [!IMPORTANT]
+> LocalFlix is for files you own. It does not download or share movies, and it is only reachable from your own Wi-Fi. Do not expose it to the internet.
 
 ## Credits and support
 
 Made by [Huerte](https://github.com/Huerte). If LocalFlix is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/huerte).
 
 Poster data: IMDb search suggestions and the TMDB API. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
+
+---
+
+© 2026 Huerte

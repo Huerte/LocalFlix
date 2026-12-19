@@ -2,6 +2,25 @@
 
 Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0] - 2026-12-19
+
+### Added
+- **Android phone server app** (`android-server/`): turn a phone into the server with no Termux. Pick a folder, tap the logo. Includes subtitles (sidecar files, a subtitle folder, upload from a device), automatic posters, a poster picker (IMDb with no setup, TMDB with your own free key), and the library and poster editor inside the app. Download: `LocalFlix-Phone.apk`
+- **Terminal menu** for the Python server: `py localflix.py` opens a menu (arrow keys and Enter) to choose the movie folder, change settings and start. `py localflix.py start` skips it. The settings are saved in `config.json`
+- New logo for the project, the TV app, the phone app and the web page
+- Poster picker in the web page (Choose poster): matches from the internet, frames from the movie, a link or a file. Shown when the server supports it
+- The release now attaches `LocalFlix-Server.zip`, `LocalFlix-TV.apk` and `LocalFlix-Phone.apk`, with direct links in the README and the guides
+
+### Changed
+- TV focus has no rings or frames any more: cards lift and the others in the row step back, buttons fill white, bars get a soft fill, fields get a white border
+- TV player: the seek bar thickens and shows a dot and a time bubble when it has focus (the big white frame is gone). Holding Left or Right now moves smoothly and faster the longer you hold, and the picture follows when you let go
+- The server start screen is short and plain: the address for phones and TVs, the movie count, and hints only when something is missing
+- Removed the QR page (`/qr`) and the QR button: it needed the internet and often showed a wrong address
+
+### Fixed
+- TV: after the page redraws or a dialog closes, the first key press returns to the card you were on instead of jumping to the top of the page
+- TV player: no grey box around the seek bar, no clipped button highlights
+
 ## [2.2.0] - 2026-11-08
 
 ### Added

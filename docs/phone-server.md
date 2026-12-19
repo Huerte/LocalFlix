@@ -247,8 +247,7 @@ This means: "the folder called Movies inside the phone memory". Every folder **i
 You will download LocalFlix as a ZIP file, then open it.
 
 1. Open your phone browser (Chrome, for example).
-2. Open the **[latest release](https://github.com/Huerte/LocalFlix/releases/latest)** page.
-3. Scroll down to **Assets**. Tap **LocalFlix-Server.zip**. A file called `LocalFlix-Server.zip` goes to your **Downloads** folder. (Do not use the green **Code** button. It gives you the whole project, and you only need the server.)
+2. Tap **[LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip)**. A file called `LocalFlix-Server.zip` goes to your **Downloads** folder. (Do not use the green **Code** button. It gives you the whole project, and you only need the server.)
 4. Go back to **Termux**.
 5. Check that the file is there. Type:
 
@@ -517,7 +516,7 @@ The TV app plays more kinds of files and is made for the remote. But the app fil
 
 If you really want the app:
 
-1. Ask a friend, a relative or a computer shop to get the app file for you, one time. They follow [Android TV app](tv-app.md), Part 1. They only need to download `LocalFlix-TV.apk` from the [latest release](https://github.com/Huerte/LocalFlix/releases/latest). They give you the file (on a USB stick, for example).
+1. Ask a friend, a relative or a computer shop to get the app file for you, one time. They follow [Android TV app](tv-app.md), Part 1. They only need to download [`LocalFlix-TV.apk`](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk). They give you the file (on a USB stick, for example).
 2. Put the file on the TV with a USB stick. The steps are in [Android TV app](tv-app.md).
 3. In the app, the TV tries to find the server by itself. This **may work** with a phone server, but I have not tested it. If it does not find the phone, type the address by hand (the same numbers address as above) and press **Connect**.
 

@@ -20,12 +20,13 @@ The repo has two parts. Everything for the server is in `server/`: the code in `
 
 ## Making a release (for me)
 
-People download the server from the [Releases page](https://github.com/Huerte/LocalFlix/releases/latest), not from the repo ZIP. The [release workflow](.github/workflows/release.yml) makes `LocalFlix-Server.zip` for me:
+People download the files from the [latest release](https://github.com/Huerte/LocalFlix/releases/latest), not from the repo ZIP. The [release workflow](.github/workflows/release.yml) builds and attaches all three: `LocalFlix-Server.zip`, `LocalFlix-TV.apk` and `LocalFlix-Phone.apk`.
 
-1. Change `VERSION` in `server/lf/core.py` and move the notes in [CHANGELOG.md](CHANGELOG.md) from **Unreleased** to the new version.
-2. Commit, then push a tag: `git tag v2.2.0` and `git push origin v2.2.0`.
-3. Watch the run in the [Actions tab](https://github.com/Huerte/LocalFlix/actions). When it is green, the new release has `LocalFlix-Server.zip`.
-4. Build the TV app (see [docs/tv-app.md](docs/tv-app.md), Way B), rename the file to `LocalFlix-TV.apk`, and add it to the same release by hand.
+1. Change `VERSION` in `server/lf/core.py` (the workflow checks that it matches the tag), and the `versionName` / `versionCode` in `android-tv/app/build.gradle` and `android-server/app/build.gradle`. Move the notes in [CHANGELOG.md](CHANGELOG.md) from **Unreleased** to the new version.
+2. Commit, then push a tag: `git tag v2.3.0` and `git push origin v2.3.0`.
+3. Watch the run in the [Actions tab](https://github.com/Huerte/LocalFlix/actions). When it is green, the release has all three files.
+
+**Signing (once).** To make the APKs update in place from one release to the next, add four repository secrets: `LOCALFLIX_KEYSTORE_BASE64` (your `.jks` file, base64), `LOCALFLIX_KEYSTORE_PASSWORD`, `LOCALFLIX_KEY_ALIAS` and `LOCALFLIX_KEY_PASSWORD`. Keep that keystore safe: if it is lost, people must uninstall before they can install the next version. Without the secrets the workflow still works, but each APK gets a throwaway key.
 
 If you send a pull request, you do not need to do any of this. I make the releases.
 

@@ -145,8 +145,7 @@ py --version
 
 I put the server in its own small ZIP file, so you do not need to download the whole project.
 
-1. Open the **[latest release](https://github.com/Huerte/LocalFlix/releases/latest)** page in your browser.
-2. Scroll down to **Assets**. Click **LocalFlix-Server.zip**. A ZIP file downloads.
+1. Click **[Download LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip)**. A ZIP file downloads. It is always the newest version.
    - Do not use the green **Code** button on the main page. It gives you the whole project, with the TV app source and other files you do not need here.
 3. Open your **Downloads** folder. Right-click the ZIP file. Choose **Extract All**.
 4. Windows asks where to put the files. Click **Browse** and choose a place you will not delete, for example your **Documents** folder. Click **Extract**.

@@ -135,13 +135,13 @@ class MainActivity : Activity() {
                     stage.addView(ui.text("Connect this phone to Wi-Fi, or turn on its hotspot.", 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(20)) })
                     stage.addView(ui.outline("Network settings") { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) })
                 } else {
-                    stage.addView(ui.text(address, 26f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setTextIsSelectable(true); setPadding(0, ui.dp(20), 0, ui.dp(16)) })
-                    stage.addView(ui.text("The LocalFlix TV app finds this phone by itself.", 14f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(20)) })
+                    stage.addView(ui.text(address, 26f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; isClickable = true; setOnClickListener { copy(address) }; setPadding(0, ui.dp(20), 0, ui.dp(16)) })
+                    stage.addView(ui.text("Tap the address to copy it. The TV app finds this phone by itself.", 14f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(20)) })
                 }
                 stage.addView(ui.primary("Open library") { startActivity(Intent(this, LibraryActivity::class.java)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(12) })
                 val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                if (address != null) buttons.addView(ui.outline("Copy address") { copy(address) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(8) })
-                buttons.addView(ui.outline("Stop", danger = true) { ServerService.stop(this) }, LinearLayout.LayoutParams(if (address != null) 0 else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (address != null) 1f else 0f))
+                buttons.addView(ui.outline("Posters") { startActivity(Intent(this, PostersActivity::class.java)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(8) })
+                buttons.addView(ui.outline("Stop", danger = true) { ServerService.stop(this) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 stage.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
         }

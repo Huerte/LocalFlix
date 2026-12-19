@@ -31,6 +31,7 @@
 
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".LibraryActivity" android:exported="false" />
+        <activity android:name=".PostersActivity" android:exported="false" />
 
         <!-- Keeps the server alive while the screen is off. specialUse has no time limit (dataSync stops after 6 h). -->
         <service

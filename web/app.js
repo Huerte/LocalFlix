@@ -225,7 +225,7 @@
     list.forEach((m) => {
       m._k = sortKey(m.title); m._tn = norm(m.title);
       // "other" is only the label for loose files; it must not make every such movie match the word "other".
-      m._tok = norm([m.title, m.year, m.folder, m.cat && m.cat !== 'other' ? m.category : ''].join(' ')).split(/\s+/);
+      m._tok = norm([m.title, m.year, m.folder, m.cat && m.cat !== 'other' ? m.category : '', (m.genres || []).join(' ')].join(' ')).split(/\s+/);
     });
     return list;
   }
@@ -311,8 +311,6 @@
 
   /* ---- card ---- */
   function card(m) {
-    const meta = posters.infoCache ? posters.infoCache[m.id] : {};
-    const genre = m.genre || (meta && meta.genre) || '';
     return `<a class="card" href="#/movie/${m.id}" data-id="${m.id}" aria-label="${esc(m.title)}${m.year ? ' (' + m.year + ')' : ''}" role="article">
       ${posterEl(m)}
       <div class="card-overlay"><div class="card-overlay-play"><svg class="ic"><use href="#i-play"/></svg></div></div>
@@ -320,7 +318,6 @@
         <div class="c-t">${esc(m.title)}</div>
         <div class="c-m">
           ${m.year ? `<span class="c-yr">${m.year}</span>` : ''}
-          ${genre ? `<span class="c-gn">${esc(genre)}</span>` : ''}
           ${m.ext ? `<span class="c-ext">${m.ext}</span>` : ''}
         </div>
       </div>
@@ -366,7 +363,6 @@
         : `<a class="btn primary" href="#/watch/${hero.id}?t=0"><svg class="ic"><use href="#i-play"/></svg>Play again</a>
               <a class="btn ghost" href="#/movie/${hero.id}">More info</a>`;
     const info = LF.info || {};
-    const heroMeta = posters.infoCache ? posters.infoCache[hero.id] : {};
     let rowSeq = 0;
     // Rows stay short on purpose: 12 cards, then a last "See more" card that opens Browse already filtered.
     const ROW_LIMIT = 12;
@@ -405,7 +401,6 @@
       catRows = shown.map((c) => rowHtml(c.label, byCat.get(c.id).sort((a, b) => a._k.localeCompare(b._k)), ROW_LIMIT, catHref(c.id) + '&sort=name&dir=asc')).join('');
       if (allCats.length > shown.length) catMore = `<div class="cat-more"><a class="btn ghost" href="#/browse">${allCats.length - shown.length} more categories in Browse</a></div>`;
     }
-    const heroOv = '';
     const heroPoster = hero.poster === 'ready' && !LF.app ? `url('/poster/${hero.id}?v=${hero.pv}')` : '';   // TV: no blurred backdrop, it is too heavy
     main.innerHTML = `<div class="page">
       <div class="hero">
@@ -437,7 +432,6 @@
       }
     }, 60);
   }
-  const posters = { infoCache: null };
 
   /* ---- browse ---- */
   let bstate = { q: '', sort: 'name', dir: 'asc', subs: false, cat: '' };
@@ -602,12 +596,12 @@
         <div class="poster">${m.poster === 'ready' ? `<img data-p="1" alt="" decoding="async" src="${posterUrl(m, 420)}">` : `<div class="ph shim"></div>`}</div>
         <div>
           <h2>${esc(m.title)}</h2>
-          <div class="meta">${m.year ? `<span>${m.year}</span><span class="dot"></span>` : ''}${m.genre ? `<span>${esc(m.genre)}</span><span class="dot"></span>` : ''}<span>${m.ext}</span>${m.dur ? `<span class="dot"></span><span>${LF.fmtTime(m.dur)}</span>` : ''}${m.subs ? `<span class="dot"></span><span>Subtitles</span>` : ''}</div>
+          <div class="meta">${m.year ? `<span>${m.year}</span><span class="dot"></span>` : ''}${(m.genres && m.genres.length) ? `<span>${esc(m.genres.slice(0, 3).join(' / '))}</span><span class="dot"></span>` : ''}<span>${m.ext}</span>${m.dur ? `<span class="dot"></span><span>${LF.fmtTime(m.dur)}</span>` : ''}${m.subs ? `<span class="dot"></span><span>Subtitles</span>` : ''}</div>
           <div class="ov" id="dOv" aria-live="polite">${m.overview ? esc(m.overview) : '<span style="color:var(--muted)">Loading details...</span>'}</div>
           <dl class="facts">
             <dt>Format</dt><dd>${m.ext}</dd>
             <dt>Size</dt><dd>${m.size_str}</dd>
-            ${m.category ? `<dt>Category</dt><dd>${esc(m.category)}</dd>` : ''}
+            ${(m.genres && m.genres.length) ? `<dt>Genres</dt><dd>${esc(m.genres.join(', '))}</dd>` : (m.category ? `<dt>Category</dt><dd>${esc(m.category)}</dd>` : '')}
             ${m.folder ? `<dt>Folder</dt><dd>${esc(m.folder)}</dd>` : ''}
           </dl>
           <div class="actions" style="margin-top:20px">
@@ -1289,7 +1283,7 @@
   // Re-reads the library. Only a changed list of movies re-renders the page. A finished poster is swapped in place,
   // otherwise the page (and the TV focus ring) would be rebuilt every few seconds while posters download.
   LF.refresh = async function () {
-    const sig = () => LF.movies.map((m) => m.id + ':' + (m.cat || '') + ':' + (m.category || '')).join('|');
+    const sig = () => LF.movies.map((m) => m.id + ':' + (m.cat || '') + ':' + (m.category || '') + ':' + (m.genres || []).join(',')).join('|');
     const before = sig(); const old = new Map(LF.movies.map((m) => [m.id, m.pv]));
     const [movies, info] = await Promise.all([LF.api('/api/movies'), LF.api('/api/info')]);
     LF.movies = prep(movies); LF.info = info;

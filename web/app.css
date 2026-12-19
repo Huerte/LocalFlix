@@ -220,7 +220,6 @@ body:not(.pointer) .card:focus-visible .poster{box-shadow:var(--ring-card)}
 .c-t{font-weight:600;font-size:.9rem;line-height:1.28;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;color:var(--text);transition:color .15s}
 .c-m{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-yr{font-variant-numeric:tabular-nums;font-weight:500}
-.c-gn{max-width:90px;overflow:hidden;text-overflow:ellipsis}
 .c-ext{padding:1px 5px;background:var(--surface3);border-radius:4px;font-size:.68rem;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.75);border:1px solid var(--line2)}
 
 /* ---- skeleton ---- */

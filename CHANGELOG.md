@@ -13,12 +13,14 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - `.\gradlew.bat :windows:renderPreviews` renders every Windows screen to an image to check UI changes without running the app
 - New logo for the project, the TV app, the phone app and the web page
 - Poster picker in the web page (Choose poster): matches from the internet, frames from the movie, a link or a file. Shown when the server supports it
+- Python server: the same poster picker, brief info and genres as the apps. Picks are saved in its own `meta.json`. A free TMDB key is set in the menu (Settings) or with `--tmdb-key`
 - Picking an online poster now also saves the movie's brief info (TMDB overview, or the cast line from IMDb) next to the posters and shows it in the movie details. Video files are never touched; going back to the automatic poster clears it
 - The release now attaches `LocalFlix-Windows-Setup.exe`, `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`, with direct links in the README and the guides
 - Phone app: built-in ffmpeg, used only as a guard. Movies still go to the TV as they are; only when the TV cannot play one does the phone repack it (light) or convert it (heavy, up to 720p). Built on GitHub from the official ffmpeg source and checked by SHA-256
 
 ### Changed
 - A movie's main category is now its first TMDB genre (Action, Horror, Sci-Fi...), saved when you pick a TMDB poster for it. Movies without a pick, or with an IMDb pick (which has no genres), still use their folder, so nothing changes until you pick. "Back to automatic" returns a movie to its folder. The web page, TV and Windows/phone apps all follow this through the same `category` field
+- The movie details show every genre of a movie (for example Sci-Fi, Drama), and search finds a movie by any of them. The category row still uses the first genre
 - The web page's poster picker now also saves the brief info with the poster, like the Windows and phone pickers do
 - Windows app: next / previous movie in the poster picker with PgUp / PgDn or Alt+Left / Alt+Right from anywhere in the window; the list scrolls to the active poster
 - Windows app: the white focus outline shows only when navigating with the keyboard (Tab), not after a mouse click

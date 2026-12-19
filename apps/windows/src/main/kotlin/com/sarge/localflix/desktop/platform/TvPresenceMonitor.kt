@@ -9,9 +9,7 @@ data class LanNeighbor(val ip: String, val mac: String)
 
 data class HomeNetworkSnapshot(
     val ssids: List<String>,
-    val gatewayIp: String?,
     val gatewayMac: String,
-    val ownIp: String?,
 )
 
 /**
@@ -177,9 +175,9 @@ class TvPresenceMonitor(
         }
 
         fun detectCurrentNetwork(): HomeNetworkSnapshot {
-            if (!DesktopPaths.isWindows) return HomeNetworkSnapshot(emptyList(), null, "", null)
+            if (!DesktopPaths.isWindows) return HomeNetworkSnapshot(emptyList(), "")
             val ssids = parseSsids(runCommand(listOf("netsh", "wlan", "show", "interfaces"), 5))
-            val (gw, own) = parseDefaultRoute(runCommand(listOf("route", "print", "-4", "0.0.0.0"), 5))
+            val (gw, _) = parseDefaultRoute(runCommand(listOf("route", "print", "-4", "0.0.0.0"), 5))
             var gwMac = ""
             if (gw != null) {
                 gwMac = readArpTable()[gw].orEmpty()
@@ -188,7 +186,7 @@ class TvPresenceMonitor(
                     gwMac = readArpTable()[gw].orEmpty()
                 }
             }
-            return HomeNetworkSnapshot(ssids, gw, gwMac, own)
+            return HomeNetworkSnapshot(ssids, gwMac)
         }
 
         fun discoverNeighbors(sweepFirst: Boolean = false): List<LanNeighbor> {

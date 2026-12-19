@@ -15,6 +15,14 @@ import java.net.URLEncoder
 object OnlinePosterClient {
     private const val UA = "LocalFlixServer/2.3"
 
+    /** TMDB's fixed movie genre ids, so one search call is enough (no extra request per movie). */
+    private val TMDB_GENRES = mapOf(
+        28 to "Action", 12 to "Adventure", 16 to "Animation", 35 to "Comedy", 80 to "Crime", 99 to "Documentary",
+        18 to "Drama", 10751 to "Family", 14 to "Fantasy", 36 to "History", 27 to "Horror", 10402 to "Music",
+        9648 to "Mystery", 10749 to "Romance", 878 to "Sci-Fi", 10770 to "TV Movie", 53 to "Thriller",
+        10752 to "War", 37 to "Western",
+    )
+
     fun search(title: String, year: Int?, tmdbKey: String?): Pair<List<PosterCandidate>, String?> {
         val out = ArrayList<PosterCandidate>()
         var error: String? = null
@@ -68,7 +76,9 @@ object OnlinePosterClient {
                 if (path.isEmpty() || path == "null") continue
                 val y = r.optString("release_date").take(4)
                 val label = r.optString("title") + if (y.isNotEmpty()) " ($y)" else ""
-                out += PosterCandidate("TMDB", label, "https://image.tmdb.org/t/p/w185$path", "https://image.tmdb.org/t/p/w500$path", r.optString("overview").trim())
+                val ids = r.optJSONArray("genre_ids")
+                val genres = if (ids == null) emptyList() else (0 until ids.length()).mapNotNull { TMDB_GENRES[ids.optInt(it)] }
+                out += PosterCandidate("TMDB", label, "https://image.tmdb.org/t/p/w185$path", "https://image.tmdb.org/t/p/w500$path", r.optString("overview").trim(), genres)
             }
             return out
         }

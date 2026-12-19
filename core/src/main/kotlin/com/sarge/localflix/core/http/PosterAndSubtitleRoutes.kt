@@ -42,7 +42,7 @@ internal class PosterAndSubtitleRoutes(
         val q = s.parameters["q"]?.firstOrNull()?.trim().orEmpty()
         val (found, error) = OnlinePosterClient.search(q.ifEmpty { m.title }, if (q.isEmpty()) m.year else null, config.tmdbKey)
         val arr = JSONArray()
-        found.forEach { arr.put(JSONObject().put("src", it.source).put("label", it.label).put("thumb", it.thumb).put("full", it.full).put("overview", it.overview)) }
+        found.forEach { arr.put(JSONObject().put("src", it.source).put("label", it.label).put("thumb", it.thumb).put("full", it.full).put("overview", it.overview).put("genres", JSONArray(it.genres))) }
         return json(Response.Status.OK, JSONObject().put("query", q.ifEmpty { m.title }).put("results", arr).put("error", error ?: JSONObject.NULL))
     }
 
@@ -80,6 +80,7 @@ internal class PosterAndSubtitleRoutes(
                     val bytes = OnlinePosterClient.downloadImage(b.getString("url"))
                     if (posters.setImage(id, bytes, byHand = true)) {
                         posters.setOverview(id, b.optString("overview"))
+                        posters.setGenres(id, b.optJSONArray("genres")?.let { a -> (0 until a.length()).map { i -> a.optString(i) } })
                         json(Response.Status.OK, JSONObject().put("ok", true))
                     } else json(Response.Status.BAD_REQUEST, JSONObject().put("error", "That link is not a picture."))
                 }

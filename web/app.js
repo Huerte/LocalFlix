@@ -705,7 +705,7 @@
       try {
         const q = $('#pkQ', el).value.trim();
         const j = await LF.api('/api/poster-search/' + mid + (q && q !== m.title ? '?q=' + encodeURIComponent(q) : ''));
-        const items = (j.results || []).map((r) => ({ thumb: r.thumb, label: r.label, src: r.src, req: { body: { url: r.full } } }));
+        const items = (j.results || []).map((r) => ({ thumb: r.thumb, label: r.label, src: r.src, req: { body: { url: r.full, overview: r.overview || '', genres: r.genres || [] } } }));
         if (items.length) fill(box, items);
         else box.innerHTML = `<div class="pk-note">${j.error ? esc(j.error) : 'No matches. Try another name, or use the options below.'}</div>`;
       } catch { box.innerHTML = '<div class="pk-note">Could not search. Is this device online?</div>'; }

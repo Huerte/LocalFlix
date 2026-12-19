@@ -27,6 +27,8 @@ A folder called `subtitle` inside your movie folder is found by itself. You can 
 
 Every folder **directly inside** your movie folder becomes a group. Each group gets its own row on the Home page. It also appears in the **Category** list on the Browse page. Movies that are loose in the movie folder go into **Other**.
 
+A movie's group is its **genre** when LocalFlix knows it, and its folder when it does not. LocalFlix learns the genre when you pick a TMDB poster for the movie (the first genre TMDB lists is used, for example Horror or Sci-Fi). TMDB needs your own free key in Settings; IMDb posters carry no genre, and **Back to automatic** forgets it. The folder rules below are the fallback.
+
 You do not need to set anything. LocalFlix follows your folders:
 
 ```

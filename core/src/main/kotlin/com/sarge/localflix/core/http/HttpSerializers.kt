@@ -10,6 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.FilterInputStream
 import java.io.InputStream
+import java.util.Locale
 
 /**
  * Shared JSON builders and bounded byte stream for HTTP Range responses.
@@ -43,6 +44,9 @@ object HttpSerializers {
     fun moviePublicJson(movie: MovieItem, posters: PosterRepository, durationOverride: Double? = null): JSONObject {
         val (posterState, posterVer) = posters.state(movie)
         val dur = durationOverride ?: posters.duration(movie.id)
+        // The movie's main genre (from the online pick) is its category; the folder is only the fallback.
+        val genres = posters.genres(movie.id)
+        val main = genres.firstOrNull()
         return JSONObject()
             .put("id", movie.id)
             .put("stable_id", movie.id)
@@ -54,8 +58,9 @@ object HttpSerializers {
             .put("size", movie.size)
             .put("size_str", LibraryCatalog.humanSize(movie.size))
             .put("folder", movie.folder)
-            .put("cat", movie.cat)
-            .put("category", movie.category)
+            .put("cat", if (main != null) main.lowercase(Locale.ROOT) else movie.cat)
+            .put("category", main ?: movie.category)
+            .put("genres", JSONArray(genres))
             .put("added", movie.added)
             .put("poster", posterState)
             .put("pv", posterVer)

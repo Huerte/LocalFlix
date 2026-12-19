@@ -19,6 +19,10 @@ The installer is not signed, so Windows is careful. Click **More info**, then **
 
 Those PCs often block normal installers. Download `LocalFlix-Windows.msi` from the [releases page](https://github.com/Huerte/LocalFlix/releases/latest) and ask your IT person to install it.
 
+### The installer closes at once, or says another version is already installed
+
+This happens when a copy of the same version (for example one built on your own PC) is already installed. Windows sees two different installers for one version and refuses. Open **Settings > Apps > Installed apps**, uninstall **LocalFlix**, then run the Setup file again. Your movie folder choice, posters and settings are kept.
+
 ### I cannot find LocalFlix after installing
 
 Press the **Windows key** and type `LocalFlix`. If it is not there, run the Setup file again and choose **Finish** at the end.

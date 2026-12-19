@@ -35,7 +35,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 
-private class OnlineCandidateUi(val label: String, val src: String, val thumb: String, val full: String, val overview: String = "")
+private class OnlineCandidateUi(val label: String, val src: String, val thumb: String, val full: String, val overview: String = "", val genres: List<String> = emptyList())
 private class FrameCandidateUi(val n: Int, val url: String)
 
 @Composable
@@ -69,7 +69,7 @@ fun PosterPickerView(
             val arr = obj.optJSONArray("results") ?: JSONArray()
             val list = (0 until arr.length()).map { idx ->
                 val item = arr.getJSONObject(idx)
-                OnlineCandidateUi(item.optString("label"), item.optString("src"), item.getString("thumb"), item.getString("full"), item.optString("overview"))
+                OnlineCandidateUi(item.optString("label"), item.optString("src"), item.getString("thumb"), item.getString("full"), item.optString("overview"), item.optJSONArray("genres")?.let { g -> (0 until g.length()).map { g.optString(it) } }.orEmpty())
             }
             onlineResults = list
             onlineStatus = if (list.isEmpty()) {
@@ -203,7 +203,7 @@ fun PosterPickerView(
                     aspect = 2f / 3f,
                     imageUrl = { it.thumb },
                     caption = { it.label + if (it.src.isNotEmpty()) "  ·  ${it.src}" else "" },
-                    onPick = { c -> applyChange(JSONObject().put("url", c.full).put("overview", c.overview), "Poster changed.") },
+                    onPick = { c -> applyChange(JSONObject().put("url", c.full).put("overview", c.overview).put("genres", JSONArray(c.genres)), "Poster changed.") },
                 )
             }
 

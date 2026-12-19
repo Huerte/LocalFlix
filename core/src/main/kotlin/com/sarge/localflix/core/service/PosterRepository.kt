@@ -28,6 +28,8 @@ class PosterRepository(
     private val customFile = File(dataDir, "posters_custom.json")
     private val overviewFile = File(dataDir, "overviews.json")
     private val overviews = ConcurrentHashMap<String, String>()
+    private val genreFile = File(dataDir, "genres.json")
+    private val genreMap = ConcurrentHashMap<String, List<String>>()
     private val customIds = ConcurrentHashMap.newKeySet<String>()
     private val failed = ConcurrentHashMap.newKeySet<String>()
     private val queued = ConcurrentHashMap.newKeySet<String>()
@@ -38,6 +40,7 @@ class PosterRepository(
         customIds.addAll(initialCustomIds)
         loadCustomFlags()
         loadOverviews()
+        loadGenres()
         if (initialCustomIds.isNotEmpty()) persistCustomFlags()
         Thread({
             while (!Thread.currentThread().isInterrupted) {
@@ -71,6 +74,15 @@ class PosterRepository(
         val t = text?.trim().orEmpty()
         if (t.isEmpty()) overviews.remove(id) else overviews[id] = t.take(2000)
         persistOverviews()
+    }
+
+    /** Genres of a movie from the online pick (TMDB). The first one is its main category; empty means "use the folder". */
+    fun genres(id: String): List<String> = genreMap[id].orEmpty()
+
+    fun setGenres(id: String, list: List<String>?) {
+        val clean = list.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(5)
+        if (clean.isEmpty()) genreMap.remove(id) else genreMap[id] = clean
+        persistGenres()
     }
 
     fun duration(id: String): Double? = durations[id]
@@ -122,6 +134,7 @@ class PosterRepository(
         customIds -= id
         persistCustomFlags()
         setOverview(id, null)
+        setGenres(id, null)
         failed -= id
         catalog.get(id)?.let { schedule(listOf(it)) }
     }
@@ -210,6 +223,25 @@ class PosterRepository(
         runCatching {
             val o = JSONObject(overviewFile.readText(Charsets.UTF_8))
             o.keys().forEach { overviews[it] = o.getString(it) }
+        }
+    }
+
+    private fun loadGenres() {
+        if (!genreFile.isFile) return
+        runCatching {
+            val o = JSONObject(genreFile.readText(Charsets.UTF_8))
+            o.keys().forEach { k ->
+                val a = o.getJSONArray(k)
+                genreMap[k] = (0 until a.length()).map { a.getString(it) }
+            }
+        }
+    }
+
+    private fun persistGenres() {
+        runCatching {
+            val o = JSONObject()
+            genreMap.forEach { (k, v) -> o.put(k, JSONArray(v)) }
+            genreFile.writeText(o.toString(), Charsets.UTF_8)
         }
     }
 

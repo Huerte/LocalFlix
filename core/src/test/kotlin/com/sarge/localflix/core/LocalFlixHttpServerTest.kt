@@ -149,6 +149,43 @@ class LocalFlixHttpServerTest {
     }
 
     @Test
+    fun mainGenreBecomesTheCategoryAndTheFolderIsTheFallback() {
+        val before = JSONArray(httpGet("/api/movies")).getJSONObject(0)
+        val mid = before.getString("id")
+        val folderCat = before.getString("category")
+        val folderCatId = before.getString("cat")
+
+        val img = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        img.createContext("/p.jpg") { ex ->
+            val bytes = "FAKEJPEG".toByteArray()
+            ex.sendResponseHeaders(200, bytes.size.toLong())
+            ex.responseBody.use { it.write(bytes) }
+        }
+        img.start()
+        try {
+            val url = "http://127.0.0.1:${img.address.port}/p.jpg"
+            httpPost("/api/poster/$mid", JSONObject().put("url", url).put("genres", JSONArray(listOf("Sci-Fi", "Drama"))).toString())
+            val after = JSONArray(httpGet("/api/movies")).getJSONObject(0)
+            assertEquals("Sci-Fi", after.getString("category"))
+            assertEquals("sci-fi", after.getString("cat"))
+            assertEquals("Drama", after.getJSONArray("genres").getString(1))
+            assertEquals("Sci-Fi", JSONObject(httpGet("/api/movies/$mid")).getString("category"))
+
+            // a pick with no genres (for example an IMDb poster) goes back to the folder
+            httpPost("/api/poster/$mid", JSONObject().put("url", url).toString())
+            val noGenre = JSONArray(httpGet("/api/movies")).getJSONObject(0)
+            assertEquals(folderCat, noGenre.getString("category"))
+            assertEquals(folderCatId, noGenre.getString("cat"))
+
+            httpPost("/api/poster/$mid", JSONObject().put("url", url).put("genres", JSONArray(listOf("Horror"))).toString())
+            httpPost("/api/poster/$mid", """{"reset":true}""")
+            assertEquals(folderCat, JSONArray(httpGet("/api/movies")).getJSONObject(0).getString("category"))
+        } finally {
+            img.stop(0)
+        }
+    }
+
+    @Test
     fun savesOverviewWithPosterAndClearsItOnReset() {
         val mid = JSONArray(httpGet("/api/movies")).getJSONObject(0).getString("id")
         assertEquals("", JSONObject(httpGet("/api/movies/$mid")).getString("overview"))

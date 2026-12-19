@@ -5,6 +5,18 @@ import androidx.compose.material.Surface
 import androidx.compose.material.Typography
 import androidx.compose.material.darkColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -69,6 +81,13 @@ object LfType {
     }
 }
 
+/** Whether the last thing the user did was press a key (Tab, arrows) rather than use the mouse. Focus outlines show only then. */
+object LfInput {
+    var keyboard by mutableStateOf(false)
+}
+
+private val navigationKeys = setOf(Key.Tab, Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.Spacebar, Key.Enter)
+
 @Composable
 fun LocalFlixTheme(content: @Composable () -> Unit) {
     val colors = darkColors(
@@ -86,6 +105,23 @@ fun LocalFlixTheme(content: @Composable () -> Unit) {
         it.copy(body1 = it.body1.merge(TextStyle(fontFamily = LfType.family, color = LfColors.Text)))
     }
     MaterialTheme(colors = colors, typography = typography) {
-        Surface(color = LfColors.Bg, contentColor = LfColors.Text, content = content)
+        Surface(
+            color = LfColors.Bg,
+            contentColor = LfColors.Text,
+            modifier = Modifier
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && ev.key in navigationKeys) LfInput.keyboard = true
+                    false
+                }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (e.type == PointerEventType.Press) LfInput.keyboard = false
+                        }
+                    }
+                },
+            content = content,
+        )
     }
 }

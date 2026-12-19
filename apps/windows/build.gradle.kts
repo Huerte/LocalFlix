@@ -47,6 +47,43 @@ val stageBundledFfmpeg = tasks.register("stageBundledFfmpeg") {
     }
 }
 
+// The text shown on the installer's license page: a short plain notice first, then the full GPL.
+val appVersion = project.property("localflixVersion") as String
+val installerLicense = tasks.register("prepareInstallerLicense") {
+    inputs.property("version", appVersion)
+    val gpl = rootProject.file("LICENSE")
+    val out = layout.buildDirectory.file("installer/LICENSE.txt")
+    inputs.file(gpl)
+    outputs.file(out)
+    doLast {
+        val notice = """
+            LocalFlix $appVersion
+            Copyright 2026 Huerte. Free software under the GNU General Public License v3.
+            Source code: https://github.com/Huerte/LocalFlix
+
+            LocalFlix plays movie files you already own, on your own home network.
+            It does not download or share movies, and it is only reachable from your own Wi-Fi.
+
+            Included with LocalFlix:
+              - FFmpeg (https://ffmpeg.org), used to convert movies your TV cannot play. FFmpeg is licensed under the GPL / LGPL.
+              - Java runtime (OpenJDK), GPL v2 with the Classpath Exception.
+              - NanoHTTPD (BSD), JmDNS (Apache 2.0), JNA (Apache 2.0) and JetBrains Compose (Apache 2.0).
+              - Poster data from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+            The full license text follows.
+            ==========================================================================
+
+        """.trimIndent()
+        val f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.writeText(notice + "\n\n" + gpl.readText(), Charsets.UTF_8)
+    }
+}
+
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+    dependsOn(installerLicense)
+}
+
 sourceSets {
     main {
         resources.srcDir(generatedWebUiDir)
@@ -83,6 +120,7 @@ compose.desktop {
             vendor = "Huerte"
             copyright = "Copyright 2026 Huerte"
             appResourcesRootDir.set(appResourcesRoot)
+            licenseFile.set(layout.buildDirectory.file("installer/LICENSE.txt"))
 
             modules("java.instrument", "java.management", "java.naming", "java.prefs", "java.sql", "jdk.unsupported")
 

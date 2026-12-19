@@ -227,9 +227,9 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(text.uppercase(), modifier = modifier, color = LfColors.Faint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
 }
 
-/** A white outline drawn just outside the control while it has keyboard focus (Tab). */
+/** A white outline drawn just outside the control while you move through the app with the keyboard (Tab). Never after a mouse click. */
 fun Modifier.focusRing(focused: Boolean, radius: Dp = 6.dp): Modifier =
-    if (!focused) this else this.drawBehind {
+    if (!(focused && LfInput.keyboard)) this else this.drawBehind {
         val out = 3.dp.toPx()
         drawRoundRect(
             color = LfColors.Focus,

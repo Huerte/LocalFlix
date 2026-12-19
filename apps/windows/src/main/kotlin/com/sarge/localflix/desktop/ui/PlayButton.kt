@@ -68,7 +68,7 @@ fun BeatingPlayButton(size: Dp, onClick: () -> Unit, label: String = "Start shar
         val beat = 1f + 0.04f * bump(t, 0f) + 0.025f * bump(t, 0.2f)
         val r = half * 0.75f * beat
         drawCircle(if (hovered) LfColors.RedHover else LfColors.Red, radius = r)
-        if (focused) drawCircle(LfColors.Focus, radius = r + 4f, style = Stroke(3f))
+        if (focused && LfInput.keyboard) drawCircle(LfColors.Focus, radius = r + 4f, style = Stroke(3f))
 
         // The play triangle from the phone app's ic_start (viewport 96: 42,34 / 42,62 / 65,48), rounded corners.
         val u = r / 36f

@@ -4,26 +4,26 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
-### Added
-- **Windows app** (`LocalFlix-Windows.msi`): the server with a window, no Python or terminal. Pick a folder, click the red Play button. Tray icon, keeps the PC awake while sharing, one-click Windows Firewall rule, start with Windows, start with the TV, and the poster picker. `ffmpeg` is included
-- `.\gradlew.bat :windows:renderPreviews` draws every Windows screen to a picture, to check UI changes without running the app
 
-### Changed
-- Phone app: the glow around the red Play button now beats (two quick pulses, then a rest) instead of standing still. The Windows app uses the same beat
-- The server code is written once, in Kotlin (`core/`), and shared by the Windows app and the phone app
-- New folder layout: `core/`, `apps/windows/`, `apps/phone/`, `apps/tv/`, `web/` (the web player), `python-server/`, `testdata/`. All Kotlin parts are one Gradle build: open the repo root in Android Studio
-- The version number for all Kotlin apps is set once, in `gradle.properties`
 
 ## [2.3.0] - 2026-12-19
 
 ### Added
-- **Android phone server app** (`android-server/`): turn a phone into the server with no Termux. Pick a folder, tap the red Play button. Includes subtitles (sidecar files, a subtitle folder, upload from a device), automatic posters, a poster picker (IMDb with no setup, TMDB with your own free key), and the library and poster editor inside the app. Download: `LocalFlix-Phone.apk`
+- **Windows app** (`LocalFlix-Windows-Setup.exe`, also as `LocalFlix-Windows.msi`): a standard installer showing the license and included software notices, letting you choose the install folder, and adding Start menu and desktop shortcuts. Runs the server in a native window with no Python or terminal required: pick a folder, click the red Play button. Includes a system tray icon, sleep prevention while sharing, one-click Windows Firewall setup, launch with Windows, auto-start when your TV turns on, the poster picker, and bundled `ffmpeg`
+- **Android phone server app** (`apps/phone/`): turn a phone into the server with no Termux. Pick a folder, tap the red Play button. Includes subtitles (sidecar files, a subtitle folder, upload from a device), automatic posters, a poster picker (IMDb with no setup, TMDB with your own free key), and the library and poster editor inside the app. Download: `LocalFlix-Phone.apk`
 - **Terminal menu** for the Python server: `py localflix.py` opens a menu (arrow keys and Enter) to choose the movie folder, change settings and start. `py localflix.py start` skips it. The settings are saved in `config.json`
+- `.\gradlew.bat :windows:renderPreviews` renders every Windows screen to an image to check UI changes without running the app
 - New logo for the project, the TV app, the phone app and the web page
 - Poster picker in the web page (Choose poster): matches from the internet, frames from the movie, a link or a file. Shown when the server supports it
-- The release now attaches `LocalFlix-Server.zip`, `LocalFlix-TV.apk` and `LocalFlix-Phone.apk`, with direct links in the README and the guides
+- The release now attaches `LocalFlix-Windows-Setup.exe`, `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`, with direct links in the README and the guides
 
 ### Changed
+- Windows app: next / previous movie in the poster picker with PgUp / PgDn or Alt+Left / Alt+Right from anywhere in the window; the list scrolls to the active poster
+- Windows app: the white focus outline shows only when navigating with the keyboard (Tab), not after a mouse click
+- Phone and Windows apps: the glow around the red Play button now pulses gently (two quick beats, then a rest) instead of standing still
+- Shared Kotlin server (`core/`): HTTP API, library scanner, poster pipeline, subtitles and discovery are written once in Kotlin and shared by the Windows and phone apps
+- New folder layout: `core/`, `apps/windows/`, `apps/phone/`, `apps/tv/`, `web/` (the web player), `python-server/` and `testdata/`. All Kotlin modules share one Gradle build at the repo root
+- The version number for all Kotlin apps is set once in `gradle.properties`
 - TV focus has no rings or frames any more: cards lift and the others in the row step back, buttons fill white, bars get a soft fill, fields get a white border
 - TV player: the seek bar thickens and shows a dot and a time bubble when it has focus (the big white frame is gone). Holding Left or Right now moves smoothly and faster the longer you hold, and the picture follows when you let go
 - The server start screen is short and plain: the address for phones and TVs, the movie count, and hints only when something is missing

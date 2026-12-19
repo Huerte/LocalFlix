@@ -56,11 +56,11 @@ Changes in `web/` show after a browser refresh with the Python server. The Kotli
 
 ## Making a release (for me)
 
-People download the files from the [latest release](https://github.com/Huerte/LocalFlix/releases/latest), not from the repo ZIP. The [release workflow](.github/workflows/release.yml) builds and attaches all four: `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`.
+People download the files from the [latest release](https://github.com/Huerte/LocalFlix/releases/latest), not from the repo ZIP. The [release workflow](.github/workflows/release.yml) builds and attaches all five: `LocalFlix-Windows-Setup.exe`, `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`.
 
 1. Change the version in two places: `localflixVersion` in `gradle.properties` (all Kotlin apps) and `VERSION` in `python-server/lf/core.py` (the workflow checks that it matches the tag). Raise `versionCode` by one in `apps/tv/build.gradle` and `apps/phone/build.gradle`. Move the notes in [CHANGELOG.md](CHANGELOG.md) from **Unreleased** to the new version.
 2. Commit, then push a tag: `git tag v2.3.0` and `git push origin v2.3.0`.
-3. Watch the run in the [Actions tab](https://github.com/Huerte/LocalFlix/actions). When it is green, the release has all four files.
+3. Watch the run in the [Actions tab](https://github.com/Huerte/LocalFlix/actions). When it is green, the release has all five files.
 
 **Signing (once).** To make the APKs update in place from one release to the next, add four repository secrets: `LOCALFLIX_KEYSTORE_BASE64` (your `.jks` file, base64), `LOCALFLIX_KEYSTORE_PASSWORD`, `LOCALFLIX_KEY_ALIAS` and `LOCALFLIX_KEY_PASSWORD`. Keep that keystore safe: if it is lost, people must uninstall before they can install the next version. Without the secrets the workflow still works, but each APK gets a throwaway key.
 

@@ -147,7 +147,7 @@ fun PosterPickerView(
         Row(Modifier.fillMaxWidth().padding(start = LfSpace.xl, end = LfSpace.md, top = LfSpace.md, bottom = LfSpace.md), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(movie.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (positionLabel.isNotEmpty()) Text(positionLabel, fontSize = 12.sp, color = LfColors.Faint)
+                if (positionLabel.isNotEmpty()) Text("$positionLabel   ·   PgUp / PgDn or Alt+← →", fontSize = 12.sp, color = LfColors.Faint)
             }
             if (positionLabel.isNotEmpty()) {
                 LfIconButton(LucideIcons.ChevronLeft, "Previous movie", { onStep(-1) })

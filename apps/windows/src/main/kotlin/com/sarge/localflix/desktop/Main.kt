@@ -17,7 +17,11 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.MenuBar
@@ -41,6 +45,7 @@ import com.sarge.localflix.desktop.ui.LocalFlixTheme
 import com.sarge.localflix.desktop.ui.NativeFileDialogs
 import com.sarge.localflix.desktop.ui.Page
 import com.sarge.localflix.desktop.ui.PostersScreen
+import com.sarge.localflix.desktop.ui.filterMovies
 import com.sarge.localflix.desktop.ui.SettingsScreen
 import org.jetbrains.skia.Image
 import java.awt.Dimension
@@ -58,6 +63,7 @@ fun main(args: Array<String>) {
         val state by controller.state.collectAsState()
         var windowVisible by remember { mutableStateOf(!startMinimized) }
         var page by remember { mutableStateOf(Page.HOME) }
+        val poster = remember { PosterStepper() }
         val appIcon = remember { loadAppIconPainter() }
         val windowState = rememberWindowState(
             size = DpSize(1120.dp, 740.dp),
@@ -94,6 +100,14 @@ fun main(args: Array<String>) {
 
         if (windowVisible) {
             Window(
+                onPreviewKeyEvent = { ev ->
+                    // Alt+Left / Alt+Right: previous / next movie in the poster picker (PgUp / PgDn are in the Posters menu).
+                    val step = poster.step
+                    if (step != null && ev.type == KeyEventType.KeyDown && ev.isAltPressed && (ev.key == Key.DirectionLeft || ev.key == Key.DirectionRight)) {
+                        step(if (ev.key == Key.DirectionLeft) -1 else 1)
+                        true
+                    } else false
+                },
                 onCloseRequest = {
                     if ((state.running || state.tvAutoStartEnabled) && state.minimizeToTray) windowVisible = false else quit()
                 },
@@ -105,6 +119,7 @@ fun main(args: Array<String>) {
 
                 val actions = remember(window) { ControllerActions(controller, window) }
                 var selectedPoster by remember { mutableStateOf<String?>(null) }
+                var posterQuery by remember { mutableStateOf("") }
                 val posterVersions = remember { mutableStateMapOf<String, Long>() }
 
                 // The movie list, shared by Home (shelf) and Posters. Reloaded when sharing starts or the count changes.
@@ -120,6 +135,16 @@ fun main(args: Array<String>) {
                     }
                 }
                 val posterUrl = { m: MovieSummaryUi, w: Int -> "${state.localLoopbackUrl}/poster/${m.id}?w=$w&v=${posterVersions[m.id] ?: m.pv}" }
+
+                // Next / previous movie in the poster picker, from anywhere in the window (no need to move the mouse back to the list).
+                val canStep = page == Page.POSTERS && selectedPoster != null
+                val stepPoster = { d: Int ->
+                    val list = filterMovies(movies, posterQuery)
+                    val i = list.indexOfFirst { it.id == selectedPoster }
+                    if (i >= 0) list.getOrNull(i + d)?.let { selectedPoster = it.id }
+                    Unit
+                }
+                poster.step = if (canStep) stepPoster else null
 
                 val toggleSharing = {
                     when {
@@ -143,6 +168,11 @@ fun main(args: Array<String>) {
                         }
                         Separator()
                         Item("Open library", enabled = state.running, shortcut = KeyShortcut(Key.L, ctrl = true), onClick = actions::openLibrary)
+                    }
+                    Menu("Posters", mnemonic = 'P') {
+                        Item("Previous movie", enabled = canStep, shortcut = KeyShortcut(Key.PageUp), onClick = { stepPoster(-1) })
+                        Item("Next movie", enabled = canStep, shortcut = KeyShortcut(Key.PageDown), onClick = { stepPoster(1) })
+                        Item("Close picker", enabled = canStep, onClick = { selectedPoster = null })
                     }
                     Menu("Sharing", mnemonic = 'S') {
                         Item(
@@ -176,6 +206,8 @@ fun main(args: Array<String>) {
                                 baseUrl = state.localLoopbackUrl,
                                 movies = movies,
                                 loading = moviesLoading,
+                                query = posterQuery,
+                                onQuery = { posterQuery = it },
                                 selectedId = selectedPoster,
                                 onSelect = { selectedPoster = it },
                                 posterUrl = posterUrl,
@@ -193,6 +225,9 @@ fun main(args: Array<String>) {
         }
     }
 }
+
+/** Lets the window-level key handler reach the poster page's "next / previous movie". Null when the picker is closed. */
+private class PosterStepper { var step: ((Int) -> Unit)? = null }
 
 /** Connects the screens to the server controller and to Windows (folder dialogs, clipboard, browser). */
 private class ControllerActions(private val c: DesktopServerController, private val window: java.awt.Window) : AppActions {

@@ -26,13 +26,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -53,6 +53,8 @@ fun PostersScreen(
     baseUrl: String,
     movies: List<MovieSummaryUi>,
     loading: Boolean,
+    query: String,
+    onQuery: (String) -> Unit,
     selectedId: String?,
     onSelect: (String?) -> Unit,
     posterUrl: (MovieSummaryUi, Int) -> String,
@@ -75,10 +77,12 @@ fun PostersScreen(
         return
     }
 
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(movies, query) {
-        val q = query.trim().lowercase(Locale.ROOT)
-        if (q.isEmpty()) movies else movies.filter { it.title.lowercase(Locale.ROOT).contains(q) }
+    val filtered = remember(movies, query) { filterMovies(movies, query) }
+    val gridState = rememberLazyGridState()
+    // Stepping with the keyboard keeps the selected poster in view.
+    LaunchedEffect(selectedId) {
+        val i = filtered.indexOfFirst { it.id == selectedId }
+        if (i >= 0 && gridState.layoutInfo.visibleItemsInfo.none { it.index == i }) gridState.animateScrollToItem(i)
     }
     val active = selectedId?.let { id -> movies.firstOrNull { it.id == id } }
 
@@ -95,7 +99,7 @@ fun PostersScreen(
                     color = LfColors.Faint, fontSize = 13.sp,
                 )
                 Spacer(Modifier.weight(1f))
-                LfTextField(query, { query = it }, "Find a movie", Modifier.width(260.dp), leading = LucideIcons.Search)
+                LfTextField(query, onQuery, "Find a movie", Modifier.width(260.dp), leading = LucideIcons.Search)
             }
             when {
                 loading -> Unit
@@ -110,6 +114,7 @@ fun PostersScreen(
                     contentPadding = PaddingValues(start = LfSpace.page, end = LfSpace.xl, bottom = LfSpace.page, top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalArrangement = Arrangement.spacedBy(22.dp),
+                    state = gridState,
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(filtered, key = { it.id }) { m ->
@@ -167,4 +172,10 @@ private fun PosterTile(movie: MovieSummaryUi, url: String, selected: Boolean, on
         )
         if (movie.year != null) Text(movie.year.toString(), fontSize = 12.sp, color = LfColors.Faint)
     }
+}
+
+/** The movies whose title contains [query] (ignoring case). Shared by the grid and the next/previous shortcuts. */
+fun filterMovies(movies: List<MovieSummaryUi>, query: String): List<MovieSummaryUi> {
+    val q = query.trim().lowercase(Locale.ROOT)
+    return if (q.isEmpty()) movies else movies.filter { it.title.lowercase(Locale.ROOT).contains(q) }
 }

@@ -63,7 +63,7 @@ private fun Screen(state: DesktopUiState, page: Page, movies: List<MovieSummaryU
         AppShell(state, page, {}, FakeActions) {
             when (page) {
                 Page.HOME -> HomeScreen(state, movies, { "$base0/poster/${it.id}" }, FakeActions, {}, {})
-                Page.POSTERS -> PostersScreen(true, base0, movies, false, selected, {}, { m, _ -> "$base0/poster/${m.id}" }, {}, {})
+                Page.POSTERS -> PostersScreen(true, base0, movies, false, "", {}, selected, {}, { m, _ -> "$base0/poster/${m.id}" }, {}, {})
                 Page.SETTINGS -> SettingsScreen(state, FakeActions)
             }
         }

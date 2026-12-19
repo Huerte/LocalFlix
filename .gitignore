@@ -14,6 +14,7 @@
 /tv_monitor.log
 # Local Android SDK path (TV app)
 /android-tv/local.properties
+/android-server/local.properties
 .env
 .env.*
 !.env.example

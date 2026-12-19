@@ -618,6 +618,7 @@
               return `<a class="btn primary" href="#/watch/${m.id}?t=${Math.floor(p.t)}" id="dPlay"><svg class="ic"><use href="#i-play"/></svg>Resume ${LF.fmtTime(p.t)}</a>
                       <a class="btn ghost" href="#/watch/${m.id}?t=0" id="dStart">Start over</a>`;
             })()}
+            ${LF.info && LF.info.admin && LF.info.poster_picker ? '<button class="btn" type="button" id="dPoster">Choose poster</button>' : ''}
           </div>
           <div id="dSubs" style="margin-top:16px;color:var(--muted);font-size:.93rem">${m.subs ? `${m.subs} subtitle file${m.subs > 1 ? 's' : ''} available` : ''}</div>
         </div>
@@ -625,6 +626,8 @@
     </div>`;
     const modal = openModal(html, { onClose: () => { if (LF.fromPage) {} } });
     settleImages(modal.el);
+    const pkBtn = $('#dPoster', modal.el);
+    if (pkBtn) pkBtn.onclick = () => showPosterPicker(mid);
     if (LF.app) {
       // Focus Play immediately (a delayed focus left a gap in which the remote could act on the page behind).
       const pb = $('#dPlay', modal.el);
@@ -648,6 +651,80 @@
         factEl.appendChild(extra); factEl.appendChild(extrav);
       }
     }).catch(() => {});
+  }
+
+  /* ---- poster picker (only offered by servers that support it: info.poster_picker) ---- */
+  function showPosterPicker(mid) {
+    const m = byId(mid);
+    if (!m) return;
+    const back = async () => { try { await LF.refresh(); } catch { /* shown by LF.api */ } showDetail(mid); };
+    const html = `<div class="modal"><button class="m-close" type="button" aria-label="Back" id="pkX"><svg class="ic"><use href="#i-close"/></svg></button>
+      <div class="m-body pk">
+        <h2>Choose poster</h2>
+        <div class="pk-sub">${esc(m.title)}${m.year ? ' (' + m.year + ')' : ''}. Tap the picture that fits this movie.</div>
+        <div id="pkMsg"></div>
+        <h3>Matches from the internet</h3>
+        <form id="pkSearch" class="pk-row"><input class="inp" id="pkQ" type="search" value="${esc(m.title)}" aria-label="Movie name to search"><button class="btn" type="submit">Search</button></form>
+        <div class="pk-grid" id="pkOnline"><div class="pk-note">Searching...</div></div>
+        <h3>From your video</h3>
+        <div class="pk-grid pk-wide" id="pkFrames"><div class="pk-note">Taking pictures from the video...</div></div>
+        <h3>Your own picture</h3>
+        <div class="pk-row"><input class="inp" id="pkUrl" type="url" placeholder="Paste a link to a picture" aria-label="Picture link"><button class="btn" type="button" id="pkUrlGo">Use link</button></div>
+        <div class="pk-row"><label class="btn" for="pkFile">Pick a picture from this device</label><input id="pkFile" type="file" accept="image/*" hidden></div>
+        <div class="actions" style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn primary" type="button" id="pkDone">Done</button>
+          <button class="btn" type="button" id="pkReset">Back to automatic</button>
+        </div>
+      </div></div>`;
+    const modal = openModal(html);
+    const el = modal.el;
+    const msg = (t, bad) => { $('#pkMsg', el).innerHTML = t ? `<div class="msg${bad ? '' : ' ok'}">${esc(t)}</div>` : ''; };
+    $('#pkX', el).onclick = back; $('#pkDone', el).onclick = back;
+
+    const apply = async (req) => {
+      msg('Saving...');
+      try {
+        const r = req.file
+          ? await fetch('/api/poster-upload/' + mid, { method: 'POST', body: req.file })
+          : await fetch('/api/poster/' + mid, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req.body) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { msg(j.error || 'Could not change the poster.', true); return; }
+        msg('Poster changed.');
+        setTimeout(back, 500);
+      } catch { msg('Could not reach the server.', true); }
+    };
+
+    const fill = (box, items, wide) => {
+      box.innerHTML = items.map((c, i) => `<button class="pk-item${wide ? ' wide' : ''}" type="button" data-i="${i}"><img alt="" loading="lazy" src="${esc(c.thumb)}"><span>${esc(c.label || '')}</span>${c.src ? `<small>${esc(c.src)}</small>` : ''}</button>`).join('');
+      box.querySelectorAll('.pk-item').forEach((b) => { b.onclick = () => apply(items[+b.dataset.i].req); });
+    };
+
+    const search = async () => {
+      const box = $('#pkOnline', el);
+      box.innerHTML = '<div class="pk-note">Searching...</div>';
+      try {
+        const q = $('#pkQ', el).value.trim();
+        const j = await LF.api('/api/poster-search/' + mid + (q && q !== m.title ? '?q=' + encodeURIComponent(q) : ''));
+        const items = (j.results || []).map((r) => ({ thumb: r.thumb, label: r.label, src: r.src, req: { body: { url: r.full } } }));
+        if (items.length) fill(box, items);
+        else box.innerHTML = `<div class="pk-note">${j.error ? esc(j.error) : 'No matches. Try another name, or use the options below.'}</div>`;
+      } catch { box.innerHTML = '<div class="pk-note">Could not search. Is this device online?</div>'; }
+    };
+    $('#pkSearch', el).onsubmit = (e) => { e.preventDefault(); search(); };
+    search();
+
+    LF.api('/api/poster-frames/' + mid).then((j) => {
+      const box = $('#pkFrames', el);
+      const items = (j.frames || []).map((f) => ({ thumb: f.url, label: '', req: { body: { frame: f.n } } }));
+      if (items.length) fill(box, items, true); else box.innerHTML = '<div class="pk-note">No pictures could be taken from this video.</div>';
+    }).catch(() => { $('#pkFrames', el).innerHTML = '<div class="pk-note">No pictures could be taken from this video.</div>'; });
+
+    $('#pkUrlGo', el).onclick = () => { const u = $('#pkUrl', el).value.trim(); if (u) apply({ body: { url: u } }); else msg('Paste a picture link first.', true); };
+    $('#pkFile', el).onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const fd = new FormData(); fd.append('file', f); apply({ file: fd });
+    };
+    $('#pkReset', el).onclick = () => apply({ body: { reset: true } });
   }
 
   /* ---- settings ---- */

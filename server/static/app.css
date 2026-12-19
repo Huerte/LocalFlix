@@ -623,3 +623,19 @@ html.lftv .modal{max-height:calc(100vh - 2 * var(--safe-y))}
 html.lftv .toasts{bottom:calc(var(--safe-y) + 8px)}
 html.lftv .connpill{top:calc(var(--safe-y) + 4px);right:calc(var(--safe-x) + 4px)}
 html.lftv .sugg{box-shadow:none}
+
+/* poster picker */
+.pk h3{font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px;font-weight:700}
+.pk-sub{color:var(--muted);margin:-6px 0 8px}
+.pk-row{display:flex;gap:10px;align-items:center;margin:8px 0}
+.pk-row .inp{flex:1}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.pk-grid.pk-wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.pk-note{grid-column:1/-1;color:var(--muted);padding:8px 0}
+.pk-item{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface2);border:2px solid transparent;border-radius:10px;padding:6px;color:inherit;cursor:pointer;font:inherit}
+.pk-item:hover,.pk-item:focus-visible{border-color:var(--accent);outline:none}
+.pk-item img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:var(--surface3,#222)}
+.pk-item.wide img{aspect-ratio:16/9}
+.pk-item span{font-size:.8rem;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pk-item small{color:var(--muted);font-size:.7rem}
+.msg.ok{background:rgba(70,200,120,.16)}

@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.sarge.localflix.server'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.sarge.localflix.server"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    // The web interface is shared with the Python server: it is copied from server/static at build time.
+    sourceSets {
+        main {
+            assets.srcDirs += "$buildDir/generated/webui"
+        }
+    }
+}
+
+tasks.register('copyWebUi', Copy) {
+    from rootProject.file('../server/static')
+    into "$buildDir/generated/webui/static"
+}
+preBuild.dependsOn 'copyWebUi'
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'org.nanohttpd:nanohttpd:2.3.1'
+    implementation 'com.google.zxing:core:3.5.3'   // draws the QR code offline
+}

@@ -4,7 +4,6 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
-
 ## [2.3.0] - 2026-12-19
 
 ### Added
@@ -15,6 +14,7 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - New logo for the project, the TV app, the phone app and the web page
 - Poster picker in the web page (Choose poster): matches from the internet, frames from the movie, a link or a file. Shown when the server supports it
 - The release now attaches `LocalFlix-Windows-Setup.exe`, `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`, with direct links in the README and the guides
+- Phone app: built-in ffmpeg, used only as a guard. Movies still go to the TV as they are; only when the TV cannot play one does the phone repack it (light) or convert it (heavy, up to 720p). Built on GitHub from the official ffmpeg source and checked by SHA-256
 
 ### Changed
 - Windows app: next / previous movie in the poster picker with PgUp / PgDn or Alt+Left / Alt+Right from anywhere in the window; the list scrolls to the active poster
@@ -27,10 +27,8 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - TV player: the seek bar thickens and shows a dot and a time bubble when it has focus (the big white frame is gone). Holding Left or Right now moves smoothly and faster the longer you hold, and the picture follows when you let go
 - The server start screen is short and plain: the address for phones and TVs, the movie count, and hints only when something is missing
 - Removed the QR page (`/qr`) and the QR button: it needed the internet and often showed a wrong address
-
-### Fixed
-- TV app: finding the server no longer depends on a Wi-Fi broadcast, which many routers and Wi-Fi power saving drop. It now also asks every address on the TV's network directly, and checks the saved address and the search at the same time, so a stale saved address no longer slows it down
-- TV app: the connect screen shows one **Retry** button and keeps looking by itself while the server is off. The address box is behind the link **Enter the address yourself**
+- TV player: when a video fails, it now tries step by step by itself: play directly, then repack (only the sound is converted), then full conversion, then skip a damaged part. Only then does it show a message, which now mentions files locked by download apps
+- Windows and phone use the same, more forgiving ffmpeg settings for damaged files (missing index, bad timestamps, broken frames)
 
 ### Documentation
 - The setup guide is now for the Windows app (install, choose folder, allow the firewall, shortcuts, tray, tips). The Python steps moved to a short "Python server (advanced)" part
@@ -40,7 +38,8 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 ### Fixed
 - TV: after the page redraws or a dialog closes, the first key press returns to the card you were on instead of jumping to the top of the page
 - TV player: no grey box around the seek bar, no clipped button highlights
-
+- TV app: finding the server no longer depends on a Wi-Fi broadcast, which many routers and Wi-Fi power saving drop. It now also asks every address on the TV's network directly, and checks the saved address and the search at the same time, so a stale saved address no longer slows it down
+- TV app: the connect screen shows one **Retry** button and keeps looking by itself while the server is off. The address box is behind the link **Enter the address yourself**
 ## [2.2.0] - 2026-11-08
 
 ### Added

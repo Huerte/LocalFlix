@@ -152,7 +152,11 @@ Android stopped the app to save battery. Do Step 4 again: **Keep running with th
 
 ### The phone becomes hot, or the movies stop and start
 
-Converting a movie that the TV cannot play is heavy. Use movies that the TV plays directly (for example H.264 MP4). Keep the phone charging and out of the sun.
+LocalFlix sends movies to the TV as they are. Only when the TV cannot play one does the phone fix it with its built-in converter (ffmpeg): first it only repacks the file and converts the sound, which is light, and only if that is not enough does it convert the whole picture, at up to 720p. That last step is heavy. Keep the phone charging and out of the sun. Movies that the TV plays directly (for example H.264 MP4) use almost no power.
+
+### One movie never plays, on any device
+
+The TV tries several ways by itself ("Fixing this video for the TV...", then "Converting for this TV..."). If it still says **This video cannot be played**, the file itself cannot be read. It may be damaged, or **locked**: some movie apps lock the movies you download in them, so they only play inside that app. LocalFlix cannot open a locked file. Use a normal copy of the movie instead.
 
 ### There are no posters, or it is slow to start
 

@@ -90,9 +90,11 @@ The PC may be asleep, or it may have a new address.
 The TV or phone does not understand how this movie is made. The Windows app includes ffmpeg, so it converts the movie while it plays.
 
 1. In the browser player, click the **Playback settings** button (the sliders icon). Under **Playback mode**, choose **Compatibility**.
-2. Check **Settings** in LocalFlix. If it says **No ffmpeg: files play as they are**, the converter is missing. Reinstall LocalFlix with the Setup file.
-3. Converting is heavy for the PC. Movies that the TV plays directly (H.264/AAC in MP4 or MKV) are light.
-4. Still not working? Change the movie once with **HandBrake** (free, from https://handbrake.fr). Choose the format **H.264 MP4**.
+2. The TV app tries this by itself: first **Fixing this video for the TV...** (light), then **Converting for this TV...** (heavy). Damaged parts are skipped.
+3. Check **Settings** in LocalFlix. If it says **No ffmpeg: files play as they are**, the converter is missing. Reinstall LocalFlix with the Setup file.
+4. Converting is heavy for the PC. Movies that the TV plays directly (H.264/AAC in MP4 or MKV) are light.
+5. If it says **LocalFlix could not read this file**, the file may be damaged, or **locked** by the movie app you downloaded it with (some apps lock downloads so they only play inside that app). LocalFlix cannot open locked files.
+6. Still not working? Change the movie once with **HandBrake** (free, from https://handbrake.fr). Choose the format **H.264 MP4**.
 
 ### The movie shows the wrong title (for example "1080P")
 

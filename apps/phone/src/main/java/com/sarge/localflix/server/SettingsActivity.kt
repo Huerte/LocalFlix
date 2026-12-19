@@ -56,7 +56,7 @@ class SettingsActivity : Activity() {
         list.addView(ui.divider())
         list.addView(ui.row("Made by Huerte", "Open source on GitHub", icon = R.drawable.ic_code, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.GITHUB) }.view)
         list.addView(ui.divider())
-        list.addView(ui.row("LocalFlix Server $VERSION", "Posters from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.", icon = R.drawable.ic_info).view)
+        list.addView(ui.row("LocalFlix Server $VERSION", "Posters from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Includes FFmpeg (ffmpeg.org, GPL) to convert videos a TV cannot play.", icon = R.drawable.ic_info).view)
         list.addView(android.view.View(this), LinearLayout.LayoutParams(1, ui.dp(24)))
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

@@ -54,6 +54,10 @@ py -m pytest tests
 
 Changes in `web/` show after a browser refresh with the Python server. The Kotlin apps copy `web/` in when they are built, so rebuild them to see the change there.
 
+## ffmpeg in the phone app
+
+The phone app carries ffmpeg as a guard, used only when the TV cannot play a file. It is not built on your PC: [ffmpeg-android.yml](.github/workflows/ffmpeg-android.yml) builds it on GitHub from the official, signature-checked ffmpeg.org source (plus x264) and stores it as the pre-release `ffmpeg-android-<version>`. The phone build downloads it once into `.cache/` and checks it against `ffmpegAndroidSha256` in `gradle.properties`. To update ffmpeg: run that workflow with the new version, then set `ffmpegAndroidVersion` and `ffmpegAndroidSha256` to what it prints.
+
 ## Making a release (for me)
 
 People download the files from the [latest release](https://github.com/Huerte/LocalFlix/releases/latest), not from the repo ZIP. The [release workflow](.github/workflows/release.yml) builds and attaches all five: `LocalFlix-Windows-Setup.exe`, `LocalFlix-Windows.msi`, `LocalFlix-Phone.apk`, `LocalFlix-TV.apk` and `LocalFlix-Server.zip`.

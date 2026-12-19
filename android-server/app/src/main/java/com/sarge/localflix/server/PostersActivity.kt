@@ -43,6 +43,17 @@ class PostersActivity : Activity() {
     private var movies = JSONArray()
     private var query = ""
     private var picking: JSONObject? = null
+    private var order: List<JSONObject> = emptyList()   // the list the user tapped from, so swiping walks through it
+    private val swipes by lazy {
+        android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(a: android.view.MotionEvent?, b: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+                val dx = (b.x - (a?.x ?: return false)); val dy = b.y - a.y
+                if (Math.abs(dx) < ui.dp(70) || Math.abs(dx) < Math.abs(dy) * 1.6f || Math.abs(vx) < 600) return false
+                step(if (dx < 0) 1 else -1)
+                return true
+            }
+        })
+    }
     private val version = HashMap<String, Long>()   // bumped after a change so the new picture shows
 
     private lateinit var content: LinearLayout
@@ -54,6 +65,21 @@ class PostersActivity : Activity() {
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         setContentView(content)
         loadMovies()
+    }
+
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (picking != null) swipes.onTouchEvent(e)
+        return super.dispatchTouchEvent(e)
+    }
+
+    /** Swipe left for the next movie, right for the one before. */
+    private fun step(by: Int) {
+        val i = order.indexOfFirst { it.optString("id") == picking?.optString("id") } + by
+        if (i !in order.indices) { Toast.makeText(this, if (by > 0) "That was the last one" else "That was the first one", Toast.LENGTH_SHORT).show(); return }
+        picking = order[i]
+        showPicker()
+        content.translationX = (content.width * by).toFloat()
+        content.animate().translationX(0f).setDuration(180).start()
     }
 
     override fun onDestroy() { pool.shutdownNow(); super.onDestroy() }
@@ -117,6 +143,7 @@ class PostersActivity : Activity() {
         listBox.removeAllViews()
         val q = query.trim().lowercase(Locale.ROOT)
         val shown = (0 until movies.length()).map { movies.getJSONObject(it) }.filter { q.isEmpty() || it.optString("title").lowercase(Locale.ROOT).contains(q) }
+        order = shown
         if (shown.isEmpty()) {
             listBox.addView(ui.text(if (movies.length() == 0) "No movies yet." else "No match.", 15f, ui.color(R.color.muted)).apply { setPadding(ui.dp(8), ui.dp(24), 0, 0) })
             return
@@ -174,7 +201,9 @@ class PostersActivity : Activity() {
         hero = poster(0)
         col.addView(hero, LinearLayout.LayoutParams(ui.dp(150), ui.dp(225)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ui.dp(14) })
         image(posterUrl(m, 450), hero)
-        col.addView(ui.text("Tap a picture to use it.", 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(12)) })
+        val at = order.indexOfFirst { it.optString("id") == id } + 1
+        col.addView(ui.text("Tap a picture to use it", 15f, ui.color(R.color.text)).apply { gravity = Gravity.CENTER })
+        col.addView(ui.text(if (order.size > 1) "$at of ${order.size}  ·  swipe for the next or previous movie" else "", 13f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(2), 0, ui.dp(14)) })
 
         val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         acts.addView(ui.outline("From this phone") { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 5) },

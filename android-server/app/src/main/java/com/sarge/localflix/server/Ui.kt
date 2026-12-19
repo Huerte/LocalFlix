@@ -57,6 +57,26 @@ class Ui(private val ctx: Context) {
         isClickable = true; setOnClickListener { onClick() }
     }
 
+    /** A big square button with an icon over a label. */
+    fun tile(icon: Int, label: String, onClick: () -> Unit) = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        minimumHeight = dp(116); setPadding(dp(12), dp(16), dp(12), dp(16))
+        background = ripple(shape(color(R.color.surface2), color(R.color.line), 16))
+        isClickable = true; setOnClickListener { onClick() }
+        addView(ImageView(ctx).apply {
+            setImageResource(icon); imageTintList = ColorStateList.valueOf(color(R.color.warn))
+            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply { bottomMargin = dp(10) }
+        })
+        addView(text(label, 16f, color(R.color.text), medium = true).apply { gravity = Gravity.CENTER })
+    }
+
+    /** Rows grouped in one rounded card. */
+    fun card(vararg rows: View) = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        background = shape(color(R.color.surface2), color(R.color.line), 16)
+        rows.forEachIndexed { i, r -> if (i > 0) addView(divider()); addView(r) }
+    }
+
     fun icon(res: Int) = ImageView(ctx).apply {
         setImageResource(res); imageTintList = ColorStateList.valueOf(color(R.color.muted)); layoutParams = LinearLayout.LayoutParams(dp(18), dp(18))
     }

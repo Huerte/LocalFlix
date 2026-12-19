@@ -23,6 +23,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 
 /**
@@ -102,6 +103,7 @@ class MainActivity : Activity() {
                 else -> "$folder  ·  ${st.movies} movie${if (st.movies == 1) "" else "s"}" + if (st.withSubs > 0) "  ·  ${st.withSubs} with subtitles" else ""
             }
         )
+        countView?.text = when { st.movies < 0 -> "Counting movies..."; st.movies == 0 -> "No movies found"; else -> "${st.movies} movie${if (st.movies == 1) "" else "s"}" }
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val ok = pm.isIgnoringBatteryOptimizations(packageName)
         batteryRow.setSummary(if (ok) "Allowed" else "Not allowed yet. Tap to allow.")
@@ -123,6 +125,7 @@ class MainActivity : Activity() {
                 stage.addView(ui.text("Tap to start sharing", 18f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(22), 0, 0) })
             }
             else -> {
+                val full = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 val status = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 status.addView(View(this).apply {
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.color(R.color.ok)) }
@@ -130,21 +133,34 @@ class MainActivity : Activity() {
                 })
                 status.addView(ui.text("Sharing", 16f, ui.color(R.color.text), medium = true))
                 stage.addView(status)
-                if (address == null) {
-                    stage.addView(ui.text("No Wi-Fi found", 22f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(28), 0, ui.dp(6)) })
-                    stage.addView(ui.text("Connect this phone to Wi-Fi, or turn on its hotspot.", 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, ui.dp(20)) })
-                    stage.addView(ui.outline("Network settings") { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) })
-                } else {
-                    stage.addView(ui.text(address, 26f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; isClickable = true; setOnClickListener { copy(address) }; setPadding(0, ui.dp(20), 0, ui.dp(16)) })
-                    stage.addView(ui.text("Tap the address to copy it. The TV app finds this phone by itself.", 14f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(16), 0, ui.dp(20)) })
-                }
-                stage.addView(ui.primary("Open library") { startActivity(Intent(this, LibraryActivity::class.java)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(12) })
-                val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                buttons.addView(ui.outline("Posters") { startActivity(Intent(this, PostersActivity::class.java)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(8) })
-                buttons.addView(ui.outline("Stop", danger = true) { ServerService.stop(this) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                stage.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                countView = ui.text("", 32f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(14), 0, ui.dp(6)) }
+                stage.addView(countView)
+                val hint = if (address == null) "No Wi-Fi found. Connect this phone to Wi-Fi, or turn on its hotspot." else "Open LocalFlix on your TV. It finds this phone by itself."
+                stage.addView(ui.text(hint, 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(24)) })
+
+                val tiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                tiles.addView(ui.tile(R.drawable.ic_film, "Library") { startActivity(Intent(this, LibraryActivity::class.java)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = ui.dp(6) })
+                tiles.addView(ui.tile(R.drawable.ic_image, "Posters") { startActivity(Intent(this, PostersActivity::class.java)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = ui.dp(6) })
+                stage.addView(tiles, full.let { LinearLayout.LayoutParams(it).apply { bottomMargin = ui.dp(16) } })
+
+                val rows = ArrayList<View>()
+                if (address != null) rows += ui.row("Connect another device", "Phone, tablet or computer", chevron = true, icon = R.drawable.ic_wifi) { showAddress(address) }.view
+                else rows += ui.row("Network settings", chevron = true, icon = R.drawable.ic_wifi) { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }.view
+                rows += ui.row("Stop sharing", icon = R.drawable.ic_stop, iconColor = 0xFFFF6B72.toInt()) { ServerService.stop(this) }.view
+                stage.addView(ui.card(*rows.toTypedArray()), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
         }
+    }
+
+    private var countView: TextView? = null
+
+    /** The web address, for the rare device that cannot find the phone by itself. Kept out of the main screen on purpose. */
+    private fun showAddress(address: String) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0) }
+        box.addView(ui.text("On the other device, connected to the same Wi-Fi, open this in a browser:", 15f, ui.color(R.color.muted)))
+        box.addView(ui.text(address, 20f, ui.color(R.color.text), medium = true).apply { setTextIsSelectable(true); setPadding(0, ui.dp(14), 0, ui.dp(4)) })
+        android.app.AlertDialog.Builder(this, R.style.Dialog).setTitle("Connect another device").setView(box)
+            .setPositiveButton("Copy") { _, _ -> copy(address) }.setNegativeButton("Close", null).show()
     }
 
     /** The LocalFlix mark. When [start] is set it is also the Start button (it is a play button, after all). */

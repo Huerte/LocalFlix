@@ -38,6 +38,7 @@ def parse_args():
     p.add_argument("--movies", metavar="FOLDER", help="folder that contains your movies")
     p.add_argument("--subtitles", metavar="FOLDER", help="folder that contains subtitle files")
     p.add_argument("--port", type=int, help="port to listen on (default 8080)")
+    p.add_argument("--tmdb-key", metavar="KEY", help="free TMDB key: more poster choices, plus genres and descriptions (this run only)")
     p.add_argument("--no-browser", action="store_true", help="do not open the browser")
     p.add_argument("--local-only", action="store_true", help="only accept connections from this computer")
     p.add_argument("--remote-admin", action="store_true", help="let other devices change folder settings")
@@ -101,6 +102,7 @@ def settings_menu():
             ("Port", str(cfg.port)),
             ("Open the browser when it starts", "on" if cfg.get("open_browser") else "off"),
             ("Let other devices change folders", "on" if cfg.get("remote_admin") else "off"),
+            ("TMDB key (more posters, genres, descriptions)", "set" if cfg.get("tmdb_key") else "not set"),
         ]
         if os.name == "nt":
             items.append(("Allow phones and TVs through the firewall", "run once"))
@@ -129,6 +131,10 @@ def settings_menu():
         elif i == 3:
             flip("remote_admin")
         elif i == 4:
+            v = tui.ask("TMDB key (free at themoviedb.org; empty = remove)", cfg.get("tmdb_key"))
+            if v is not None:
+                cfg.set("tmdb_key", v.strip())
+        elif i == 5:
             print()
             firewall_command()
             tui.pause()
@@ -254,6 +260,8 @@ def main():
             cfg.set("subtitle_dir", guess if os.path.isdir(guess) else "", persist=False)
     if args.subtitles:
         cfg.set("subtitle_dir", os.path.expanduser(args.subtitles), persist=False)
+    if args.tmdb_key:
+        cfg.set("tmdb_key", args.tmdb_key.strip(), persist=False)
     if args.port:
         cfg.set("port", args.port, persist=False)
     if args.local_only:

@@ -91,6 +91,14 @@ class Media:
                 return True
         return False
 
+    def frame_at(self, path, t, out, width=640):
+        """One picture from the video at second t (used by the poster picker)."""
+        if not self.ffmpeg:
+            return False
+        r = self.run([self.ffmpeg, "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
+                      "-vf", f"scale={width}:-2", "-q:v", "3", out], 60)
+        return r.returncode == 0 and os.path.isfile(out) and os.path.getsize(out) > 500
+
     def embedded_sub_vtt(self, path, n):
         if not self.ffmpeg:
             return None

@@ -210,9 +210,9 @@ The command-line server still lives in the `python-server` folder of the project
 5. Start it: `py localflix.py --movies "D:\Films"`
 6. Allow the firewall once, in PowerShell as administrator: `py localflix.py firewall`
 
-Useful settings after `py localflix.py`: `--port 9000`, `--subtitles "D:\Subs"`, `--tmdb-key KEY`, `--no-online`, `--no-browser`, `--local-only`, `--remote-admin`.
+Useful settings after `py localflix.py`: `--port 9000`, `--subtitles "D:\Subs"`, `--tmdb-key KEY`, `--no-browser`, `--local-only`, `--remote-admin`.
 
-The Python server is a separate copy. New features reach the Windows app and the phone app first. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+The Python server has the same poster picker, genres and descriptions as the apps (open a movie, then **Choose poster**; it keeps its own copy of your picks). Genres need a free TMDB key: `--tmdb-key KEY`, or set it in the menu under Settings. The Python server is a separate copy, so new features still reach the Windows app and the phone app first. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## What to read next
 

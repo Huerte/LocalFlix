@@ -15,6 +15,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file, send_from
 
 from .core import ROOT, SUB_EXTS, VERSION, Library, SubtitleIndex, cfg, parse_subtitles, to_vtt, track_label
 from .media import NOWIN, Media
+from . import online
 from .posters import Posters
 
 DISCOVERY_PORT = 50505
@@ -115,9 +116,12 @@ def create_app():
     def pub(m):
         st, ver = posters.state(m)
         info = posters.info(m["id"])
+        # The movie's main genre (from the online pick) is its category; the folder is only the fallback.
+        genres = posters.genres(m["id"])
+        main = genres[0] if genres else None
         return {"id": m["id"], "stable_id": m.get("stable_id", m["id"]), "name": m["name"], "title": m["title"], "year": m["year"],
                 "path": m["path"], "ext": m["ext"], "size": m["size"], "size_str": m["size_str"], "folder": m["folder"],
-                "cat": m["cat"], "category": m["category"], "added": m["added"], "poster": st, "pv": ver, "subs": m.get("subs", 0), "dur": info.get("dur")}
+                "cat": main.lower() if main else m["cat"], "category": main or m["category"], "genres": genres, "added": m["added"], "poster": st, "pv": ver, "subs": m.get("subs", 0), "dur": info.get("dur")}
 
     def _int(v):
         try:
@@ -203,7 +207,7 @@ def create_app():
         return jsonify({"name": "LocalFlix", "version": VERSION, "count": len(movies),
                         "movies_dir": cfg.movies_dir if is_local() else "", "movies_dir_ok": os.path.isdir(cfg.movies_dir),
                         "subtitle_files": len(subs.entries), "ffmpeg": media.available,
-                        "admin": is_local() or cfg.allow_remote_admin,
+                        "admin": is_local() or cfg.allow_remote_admin, "poster_picker": True,
                         "poster_pending": posters.pending_count()})
 
     @app.route("/api/movies")
@@ -224,7 +228,7 @@ def create_app():
         if probe:
             probe = {k: v for k, v in probe.items() if k != "streams"}
         d = pub(m)
-        d.update({"tracks": tracks, "probe": probe, "overview": posters.info(mid).get("overview", ""),
+        d.update({"tracks": tracks, "probe": probe, "overview": posters.overview(mid),
                   "dur": (probe or {}).get("duration") or d["dur"]})
         sibs = [x for x in lib.scan() if x["folder"] == m["folder"] and x["id"] != mid]
         key = lambda x: x["name"].lower()
@@ -242,6 +246,71 @@ def create_app():
             abort(404)
         r = send_file(p, conditional=True, max_age=86400)
         return r
+
+    # ------------------------------------------------------------------ poster picker (same routes as the app servers)
+    def need_admin():
+        if not (is_local() or cfg.allow_remote_admin):
+            abort(403)
+
+    def movie_or_404(mid):
+        m = lib.get(re.sub(r"[^0-9a-f]", "", mid))
+        if not m:
+            abort(404)
+        return m
+
+    @app.route("/api/poster-search/<mid>")
+    def poster_search(mid):
+        need_admin()
+        m = movie_or_404(mid)
+        q = (request.args.get("q") or "").strip()
+        found, error = online.search(q or m["title"], None if q else m["year"], cfg.get("tmdb_key"))
+        return jsonify({"query": q or m["title"], "results": found, "error": error})
+
+    @app.route("/api/poster-frames/<mid>")
+    def poster_frames(mid):
+        m = movie_or_404(mid)
+        return jsonify({"frames": [{"n": n, "url": f"/api/poster-frame/{m['id']}/{n}"} for n in posters.frames(m)]})
+
+    @app.route("/api/poster-frame/<mid>/<int:n>")
+    def poster_frame(mid, n):
+        p = posters.frame_path(movie_or_404(mid)["id"], n)
+        if not p:
+            abort(404)
+        return send_file(p, mimetype="image/jpeg", max_age=3600)
+
+    @app.route("/api/poster-upload/<mid>", methods=["POST"])
+    def poster_upload(mid):
+        need_admin()
+        m = movie_or_404(mid)
+        data = request.files["file"].read() if "file" in request.files else request.get_data()
+        if len(data) > 8 * 1024 * 1024 or not posters.set_custom(m["id"], data):
+            return jsonify({"error": "That file is not a picture."}), 400
+        return jsonify({"ok": True})
+
+    @app.route("/api/poster/<mid>", methods=["POST"])
+    def poster_set(mid):
+        need_admin()
+        m = movie_or_404(mid)
+        b = request.get_json(silent=True) or {}
+        if b.get("reset"):
+            posters.reset(m["id"], m)
+            return jsonify({"ok": True})
+        if "frame" in b:
+            p = posters.frame_path(m["id"], _int(b["frame"]) if _int(b["frame"]) is not None else -1)
+            data = open(p, "rb").read() if p else b""
+            if posters.set_custom(m["id"], data):
+                return jsonify({"ok": True})
+            return jsonify({"error": "That frame is not available any more."}), 400
+        if b.get("url"):
+            try:
+                data = online.download_image(str(b["url"]))
+            except Exception as e:
+                return jsonify({"error": f"Could not download: {e}"}), 400
+            if not posters.set_custom(m["id"], data):
+                return jsonify({"error": "That link is not a picture."}), 400
+            posters.set_details(m["id"], b.get("overview"), b.get("genres") if isinstance(b.get("genres"), list) else [])
+            return jsonify({"ok": True})
+        return jsonify({"error": "Nothing to set."}), 400
 
     _last_rescan = [0.0]
 

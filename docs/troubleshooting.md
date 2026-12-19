@@ -87,7 +87,7 @@ The PC may be asleep, or it may have a new address.
 
 ### The movie plays on the PC but not on the TV or phone
 
-The TV or phone does not understand how this movie is made. The Windows app includes ffmpeg, so it converts the movie while it plays.
+The TV or phone does not understand how this movie is made. The Windows app and the phone app both include ffmpeg, so they convert the movie while it plays.
 
 1. In the browser player, click the **Playback settings** button (the sliders icon). Under **Playback mode**, choose **Compatibility**.
 2. The TV app tries this by itself: first **Fixing this video for the TV...** (light), then **Converting for this TV...** (heavy). Damaged parts are skipped.

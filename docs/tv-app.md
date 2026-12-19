@@ -10,14 +10,14 @@ It takes about 45 to 90 minutes the first time. You do it once.
 
 ## Before you start
 
-> **No laptop?** Sending the app to the TV needs a computer once (a laptop, or a friend's computer). A phone cannot do it. Ask someone with a computer to install the app once, or use the TV browser. The app then works with a phone server. See [Use an Android phone as the server](phone-server.md#step-6-open-localflix-on-a-tv).
+> **No computer?** Sending the app to the TV needs a computer once (a laptop, or a friend's computer). A phone cannot do it. Ask someone with a computer to install the app once, or use the TV browser. The app then works with a phone server. See [Use an Android phone as the server](phone-server.md#step-6-open-localflix-on-a-tv).
 
 You need:
 
-- LocalFlix working on the PC. Finish [the setup guide](setup-guide.md) up to Step 3 first (Windows app, sharing on, firewall allowed).
+- LocalFlix sharing on a Windows PC (finish [the setup guide](setup-guide.md) up to Step 3: app, sharing on, firewall allowed) **or** on an Android phone (finish [the phone guide](phone-server.md) up to Step 3).
 - The TV on the same Wi-Fi as the PC or phone.
 - The address of your TV (you will find it in Part 2).
-- About 8 GB of free space on the laptop, **only** if you build the app yourself with Android Studio (Part 1, Way B). Downloading the ready app file (Way A) needs almost nothing.
+- About 8 GB of free space on the computer, **only** if you build the app yourself with Android Studio (Part 1, Way B). Downloading the ready app file (Way A) needs almost nothing.
 
 ## How it works
 
@@ -74,7 +74,7 @@ This path starts inside the project folder. Do not delete this file yet.
 
 ## Part 2. Get the TV ready
 
-You must turn on "developer mode" on the TV. This lets your laptop send an app to the TV. Menu names are a little different on each TV. These are the usual ones:
+You must turn on "developer mode" on the TV. This lets your computer send an app to the TV. Menu names are a little different on each TV. These are the usual ones:
 
 1. On the TV, open **Settings**, then **Device Preferences**, then **About**. (On some TVs: **Settings**, **System**, **About**.)
 2. Find **Build** (it may say **Android TV OS build**). Press **OK** on it **7 times**. A message says "You are now a developer".
@@ -89,9 +89,9 @@ You can also see the TV address in **Settings**, **Network & Internet**, your Wi
 
 Choose **Way A** first. If it does not work, use **Way B**.
 
-### Way A. Send it from the laptop (ADB)
+### Way A. Send it from the computer (ADB)
 
-ADB is a small free tool that sends the app to the TV. Android Studio already put it on your laptop.
+ADB is a small free tool that sends the app to the TV. Android Studio already put it on your computer.
 
 1. Open PowerShell. If you built the app yourself (Way B), open it **in the main project folder** (open the folder in File Explorer, click the address bar, type `powershell`, press Enter). If you downloaded the app file (Way A), any PowerShell window is fine.
 2. Type this line and press Enter. It tells PowerShell where ADB is:
@@ -133,7 +133,7 @@ The `-r` in the command keeps the saved server address when you update the app l
 > - PowerShell says it cannot find `adb.exe`: your Android Studio is in another place. Open **https://developer.android.com/tools/releases/platform-tools**, download the platform-tools ZIP, extract it, and change the first command to point to the `adb.exe` inside that folder.
 > - `unable to connect` or `connection refused`: check that the TV is on, that **ADB debugging over network** is on, and that the address is right. Try again.
 > - Newer TVs show **Wireless debugging** with a **pairing code**. Choose **Pair device with pairing code**. The TV shows an address and a 6 digit code. Run `& $adb pair ADDRESS:PORT`, type the code, and then run `& $adb connect` with the address shown on the main Wireless debugging screen. The pairing port and the connect port are different numbers.
-> - `INSTALL_FAILED_...` or `device unauthorized`: look at the TV screen, and allow the connection from your laptop. Then run the install command again.
+> - `INSTALL_FAILED_...` or `device unauthorized`: look at the TV screen, and allow the connection from your computer. Then run the install command again.
 
 ### Way B. Use a USB stick
 
@@ -175,33 +175,35 @@ Choose the LocalFlix logo or the **Home** tab: the app looks for new movies, so 
 
 In the player, the **Subtitles** and **Audio** buttons open a list. Subtitles stay off until you choose one. The app remembers your choice. See [Subtitles](subtitles.md) for size, position and delay.
 
-**Movies that the TV cannot play** (for example some AVI files, or HEVC without hardware help): the Windows app and the phone app include ffmpeg, so the app says "Converting for this TV..." and plays a converted movie. Jumping forward or back takes a moment in a converted movie, because it starts again. If the server has no ffmpeg (the old Python server without it), a clear message appears.
+**Movies that the TV cannot play** (for example some AVI files, a damaged file, or sound the TV cannot decode): the Windows app and the phone app include ffmpeg, so the TV app fixes this by itself, one step at a time. It always tries the movie as it is first. If that fails, it shows **Fixing this video for the TV...** (the server only repacks the file and converts the sound, which is light). If that is not enough, it shows **Converting for this TV...** (the whole picture is converted, which is heavy, and a phone limits it to 720p). A damaged spot in the middle is skipped. Jumping forward or back takes a moment in a fixed or converted movie, because it starts again.
+
+If it still shows **This video cannot be played**, the file itself cannot be read. It may be damaged, or **locked** by the app that downloaded it (some movie apps lock their downloads so they only play inside that app). LocalFlix cannot open a locked file. Use a normal copy. If the server has no ffmpeg (the old Python server without it), the message says so.
 
 **Where you stopped** is saved. The app offers it next time. When a movie in a folder ends, an **Up next** question appears.
 
 ## Update the app later
 
-Download the new [`LocalFlix-TV.apk`](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) (or build it again, Part 1.3) and run the install command again (Part 3, Way A). The `-r` keeps your saved laptop address.
+Download the new [`LocalFlix-TV.apk`](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) (or build it again, Part 1.3) and run the install command again (Part 3, Way A). The `-r` keeps your saved server address.
 
 ## Test list
 
 Use this list after you install the app. It checks that everything works.
 
-1. New install, laptop running: the app finds the laptop by itself and shows the LocalFlix page (same colours, tabs, posters and search as the browser).
-2. New install, laptop **not** running: the connect screen shows, with **Retry** and an address box (not a browser error). Start LocalFlix, press **Retry**: it connects.
-3. Type a wrong address and press **Connect**: a clear message appears, and nothing is saved.
+1. New install, server sharing: the app finds the server by itself and shows the LocalFlix page (same colours, tabs, posters and search as the browser).
+2. New install, server **not** sharing: the connect screen says **We cannot find LocalFlix yet** and shows one **Retry** button and the link **Enter the address yourself** (not a browser error). Start sharing: the screen opens LocalFlix by itself within a few seconds. **Retry** also works.
+3. Choose **Enter the address yourself**, type a wrong address and press **Connect**: a clear message appears, and nothing is saved.
 4. No mouse pointer appears anywhere, in the pages or in the player.
 5. The arrow keys move the blue ring between tabs, search, buttons and movies in the right direction. Nothing gets stuck (also in Browse, Search and Settings).
 6. OK on a movie opens its details. OK on **Play** starts the player.
 7. In the player: Left and Right jump, OK pauses, Up and Down show the controls. The controls hide after about 4 seconds.
 8. Back, in the player: first the list closes, then the controls hide, then the player closes. Back, in the pages: first a window closes, then the screen before, and on Home the app closes.
-9. Play an AVI or HEVC file: the app says "Converting for this TV..." (needs ffmpeg). If the server has no ffmpeg (the old Python server without it), a clear message appears.
+9. Play a file the TV cannot play directly: the app says "Fixing this video for the TV...", and if needed "Converting for this TV..." (needs ffmpeg). A locked or unreadable file ends with a clear message. If the server has no ffmpeg (the old Python server without it), the message says so.
 10. Subtitles: choose Off, then one track, then another. Audio: choose another track (in a converted movie it starts again).
 11. Stop a movie halfway and open it again: it continues from there. After the last file in a folder, **Up next** appears (OK plays it).
 12. After the player closes, the blue ring is on the movie you came from.
 13. In the search box, OK opens the on-screen keyboard.
 14. The logo and **Home** look for new movies and show a short message.
-15. Press **Menu**: the server screen opens. Back returns to the page.
+15. Press **Menu** (or choose **Change TV server...** in Settings): the server screen opens. Back returns to the page.
 16. Open the same address on a phone or laptop browser: it works as before.
 17. Update the app with the install command (with `-r`): the saved address is still there.
 

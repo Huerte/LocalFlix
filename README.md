@@ -29,7 +29,7 @@
 
 ---
 
-LocalFlix plays the movies you already have. One device (a Windows laptop or an Android phone) keeps the files. Your TV, phones and tablets on the same Wi-Fi watch them from there. Nothing leaves your home network.
+LocalFlix plays the movies you already have. One device (a Windows PC or an Android phone) keeps the files. Your TV, phones and tablets on the same Wi-Fi watch them from there. Nothing leaves your home network.
 
 ## Watch on the TV
 
@@ -37,7 +37,7 @@ A real TV app, made for the remote. Posters, continue watching, subtitles, audio
 
 ## Use a phone as the server
 
-No laptop needed. Install the phone app, pick your movies folder and tap the red Play button. The TV finds the phone by itself. Posters are matched automatically, and you can change any of them from the app.
+No PC needed. Install the phone app, pick your movies folder and tap the red Play button. The TV finds the phone by itself. If the TV cannot play a file, the phone repacks or converts it by itself (ffmpeg is built in). Posters are matched automatically, and you can change any of them from the app.
 
 ## Posters that look right
 
@@ -49,7 +49,7 @@ Put an `.srt` or `.vtt` file next to the movie, or upload one from any device. S
 
 ## How to install
 
-You need two things: something that **keeps the movies** (a Windows laptop or an Android phone), and the **TV app**.
+You need two things: something that **keeps the movies** (a Windows PC or an Android phone), and the **TV app**.
 
 ### 1. The server
 
@@ -58,7 +58,7 @@ You need two things: something that **keeps the movies** (a Windows laptop or an
 1. Download [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) and open it. Read the license, choose where to install, and click **Next** until it finishes. (Windows may say it does not know the publisher. Click **More info**, then **Run anyway**.)
 2. Open LocalFlix from the Start menu. Pick your movies folder, then click the red Play button. (`ffmpeg` is built in, and LocalFlix stays quietly in your system tray while you watch.)
 
-*(Prefer the Python command-line server for Linux or Termux? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) instead. On a PC managed by an office or school, ask for the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) version.)*
+*(Prefer the Python command-line server for Linux or macOS? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) instead. On a PC managed by an office or school, ask for the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) version.)*
 
 **On an Android phone**
 

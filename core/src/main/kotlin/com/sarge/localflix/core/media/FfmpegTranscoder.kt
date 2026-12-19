@@ -130,7 +130,8 @@ class FfmpegTranscoder(
 
     private fun start(cmd: List<String>): Process? = runCatching {
         ProcessBuilder(cmd)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            // Redirect.DISCARD does not exist before Android 13 (API 33), so write ffmpeg's messages to /dev/null instead.
+            .redirectError(ProcessBuilder.Redirect.appendTo(java.io.File("/dev/null")))
             .apply { environment().putAll(this@FfmpegTranscoder.environment) }
             .start()
     }.getOrNull()

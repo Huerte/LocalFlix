@@ -48,4 +48,12 @@ dependencies {
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
     implementation 'com.google.zxing:core:3.5.3'   // draws the QR code offline
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
+}
+
+// The parser test reads this shared file, so editing it must re-run the test.
+tasks.withType(Test).configureEach {
+    inputs.file(rootProject.file('../server/tests/title_cases.json'))
 }

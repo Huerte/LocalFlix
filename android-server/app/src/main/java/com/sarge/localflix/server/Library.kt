@@ -103,17 +103,7 @@ class Library(private val resolver: ContentResolver, private val prefs: Prefs) {
 
     companion object {
         val VIDEO_EXTS = setOf("mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg", "ts", "3gp", "ogv")
-        private val YEAR = Regex("(?<![0-9])((?:19|20)\\d{2})(?![0-9])")
-        private val JUNK = Regex("^(2160p|1080p|720p|480p|4k|bluray|brrip|bdrip|webrip|web-dl|hdrip|dvdrip|x264|x265|h264|hevc|yts|yify)$", RegexOption.IGNORE_CASE)
-
-        /** Placeholder for the full parser in server/lf/core.py. It will be ported with shared test cases. */
-        fun parseName(stem: String): Pair<String, Int?> {
-            val s = stem.replace(Regex("[._]+"), " ").replace(Regex("\\s+"), " ").trim()
-            val y = YEAR.findAll(s).lastOrNull()
-            if (y != null && y.range.first > 0) return s.substring(0, y.range.first).trim(' ', '-', '(', '[') to y.groupValues[1].toInt()
-            val keep = s.split(' ').takeWhile { !JUNK.matches(it.trim('-')) }
-            return (keep.joinToString(" ").ifBlank { s }) to null
-        }
+        fun parseName(stem: String): Pair<String, Int?> = TitleParser.parse(stem)
 
         fun md5(s: String) = MessageDigest.getInstance("MD5").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
         fun sortKey(t: String) = t.lowercase(Locale.ROOT).removePrefix("the ").removePrefix("a ").removePrefix("an ")

@@ -36,9 +36,9 @@ fun main(args: Array<String>) {
     val base = DesktopUiState(movieFolders = listOf("D:\\Films", "E:\\More films"), hasFolder = true, lanAddresses = listOf("192.168.1.24"))
     val sharing = base.copy(running = true, movieCount = 128, withSubsCount = 41, pendingPosters = 3, ffmpegAvailable = true, keepAwake = true, firewallOk = true)
     val titles = listOf(
-        "The Long Walk Home" to 2019, "Paper Moons" to 2021, "Harbor Lights" to 2016, "Quiet Engines" to 2023, "Salt and Iron" to 2014,
-        "Northbound" to 2018, "A Field in June" to 2020, "The Glass Orchard" to 2012, "Low Tide" to 2022, "Static Hearts" to 2017,
-        "Cinder Road" to 2015, "The Last Ferry" to 2024,
+        "Spider-Man: No Way Home" to 2021, "Interstellar" to 2014, "Doctor Strange" to 2016, "Luca" to 2021, "The Lion, the Witch and the Wardrobe" to 2005,
+        "Percy Jackson: The Lightning Thief" to 2010, "Shang-Chi" to 2021, "I Am Legend" to 2007, "Train to Busan" to 2016, "Deadpool & Wolverine" to 2024,
+        "Project Hail Mary" to 2026, "Doctor Strange 2" to 2022,
     )
     val movies = titles.mapIndexed { i, (t, y) -> MovieSummaryUi("m$i", t, y, 0L) }
     val server = FakePosterServer(titles.map { it.first })
@@ -123,7 +123,9 @@ private class FakePosterServer(private val titles: List<String>) {
                 path.startsWith("/frame/") -> "image/png" to picture(path.substringAfterLast('/').toInt() + 5, "", 480, 270)
                 else -> {
                     val i = path.substringAfterLast("/m").toIntOrNull() ?: 0
-                    "image/png" to picture(i, titles.getOrElse(i) { "" }, 300, 450)
+                    // LOCALFLIX_PREVIEW_POSTERS: a folder with m0.jpg, m1.jpg ... (real posters). Not part of the repo.
+                    val real = System.getenv("LOCALFLIX_PREVIEW_POSTERS")?.let { File(it, "m$i.jpg") }?.takeIf { it.isFile }
+                    if (real != null) "image/jpeg" to real.readBytes() else "image/png" to picture(i, titles.getOrElse(i) { "" }, 300, 450)
                 }
             }
             ex.responseHeaders.add("Content-Type", type)

@@ -135,7 +135,10 @@ jobs:
         shell: pwsh
         run: |
           choco install ffmpeg -y --no-progress
-          $ffDir = Split-Path (Get-Command ffmpeg.exe).Source -Parent
+          # Get-Command finds Chocolatey's tiny shim (a 400 KB stub that points into the choco folder), which does
+          # nothing once copied into the installer. Bundle the real program that the shim points to.
+          $ffDir = (Get-ChildItem "$env:ChocolateyInstall\lib\ffmpeg" -Recurse -Filter ffmpeg.exe | Where-Object { $_.Length -gt 20MB } | Select-Object -First 1).DirectoryName
+          if (-not $ffDir) { throw "Real ffmpeg.exe not found" }
           echo "LOCALFLIX_FFMPEG_DIR=$ffDir" >> $env:GITHUB_ENV
 
       - name: Build Windows MSI installer

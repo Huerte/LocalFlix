@@ -223,7 +223,9 @@ class FfmpegMediaAdapter(
             System.getenv("PATH")?.split(File.pathSeparatorChar)?.forEach { p ->
                 if (p.isNotBlank()) searchDirs += File(p)
             }
-            return searchDirs.map { File(it, exe) }.firstOrNull { it.isFile && it.canExecute() }?.absolutePath
+            // Skip tiny stubs: a package-manager shim (Chocolatey, Scoop) is a few hundred KB that points to a folder
+            // which does not exist once it was copied elsewhere. Using it would claim "ffmpeg available" and then fail.
+            return searchDirs.map { File(it, exe) }.firstOrNull { it.isFile && it.canExecute() && it.length() > 5_000_000L }?.absolutePath
         }
     }
 }

@@ -2,9 +2,16 @@ package com.sarge.localflix
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -28,6 +35,7 @@ data class FoundServer(val url: String, val name: String)
  * So we ALSO send the same message straight to every address on our own network (a "sweep", about 254 tiny
  * packets). A direct packet is never filtered like a broadcast, so the server is found either way.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 object Discovery {
     private const val PORT = 50505
     private const val MESSAGE = "LOCALFLIX_DISCOVER"
@@ -81,6 +89,46 @@ object Discovery {
         } finally {
             try { lock?.release() } catch (e: Exception) { /* already released */ }
         }
+    }
+
+    /**
+     * Second way to find the laptop, for when the UDP answer never arrives (Windows firewall, router client isolation
+     * of broadcasts ...). We simply knock on the web port of every address on our network at once; the first one that
+     * accepts a connection AND passes [confirm] (it really is LocalFlix) wins.
+     * A few seconds at most on a home network.
+     */
+    suspend fun findByTcp(port: Int, confirm: suspend (String) -> Boolean): FoundServer? = coroutineScope {
+        val hosts = sweepTargets()
+        if (hosts.isEmpty()) return@coroutineScope null
+        val result = CompletableDeferred<FoundServer?>()
+        val left = AtomicInteger(hosts.size)
+        val pool = Dispatchers.IO.limitedParallelism(48)
+        val jobs = hosts.map { host ->
+            launch(pool) {
+                var hit = false
+                try {
+                    Socket().use { s ->
+                        s.connect(InetSocketAddress(host, port), 900)
+                        hit = true
+                    }
+                } catch (e: Exception) {
+                    // closed or silent: not the laptop
+                }
+                val url = "http://${host.hostAddress}:$port"
+                if (hit && confirm(url)) result.complete(FoundServer(url, ""))
+                else if (left.decrementAndGet() == 0) result.complete(null)
+            }
+        }
+        val r = result.await()
+        jobs.forEach { it.cancel() }
+        r
+    }
+
+    /** "http://192.168.1." for the network we are on, so a typed address only needs its last number. */
+    fun networkHint(): String {
+        val first = sweepTargets().firstOrNull() ?: return "http://"
+        val o = first.address
+        return "http://${o[0].toInt() and 0xFF}.${o[1].toInt() and 0xFF}.${o[2].toInt() and 0xFF}."
     }
 
     /**

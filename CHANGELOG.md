@@ -44,8 +44,9 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 ### Fixed
 - TV: after the page redraws or a dialog closes, the first key press returns to the card you were on instead of jumping to the top of the page
 - TV player: no grey box around the seek bar, no clipped button highlights
-- TV app: finding the server no longer depends on a Wi-Fi broadcast, which many routers and Wi-Fi power saving drop. It now also asks every address on the TV's network directly, and checks the saved address and the search at the same time, so a stale saved address no longer slows it down
-- TV app: the connect screen shows one **Retry** button and keeps looking by itself while the server is off. The address box is behind the link **Enter the address yourself**
+- TV app: finding the server is much faster, about a quarter of a second even when the saved address is old. The answer to the search is trusted at once (a second check used to time out on busy Wi-Fi and made it look stuck). If the Wi-Fi drops the broadcast, the TV also tries the web port of every address on its network, one moment later, so it does not flood the Wi-Fi
+- TV app: the connect screen shows one **Retry** button and keeps looking by itself while the server is off. **Enter the address yourself** opens a pop-up in the middle of the screen, which starts with your network's first numbers (for example `http://192.168.1.`) so you only type the last number
+- Windows app: converting a movie the browser cannot play (for example HEVC / H.265) failed with "This video cannot be played", because the installer contained a small stand-in file instead of the real ffmpeg. The installer now bundles the real ffmpeg, and the app ignores such stand-ins and uses the ffmpeg installed on the PC if there is one
 ## [2.2.0] - 2026-11-08
 
 ### Added

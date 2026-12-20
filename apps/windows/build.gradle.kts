@@ -39,7 +39,9 @@ val stageBundledFfmpeg = tasks.register("stageBundledFfmpeg") {
         ) + (System.getenv("PATH")?.split(File.pathSeparatorChar)?.map(::File) ?: emptyList())
 
         for (exe in listOf("ffmpeg.exe", "ffprobe.exe")) {
-            val found = candidates.map { File(it, exe) }.firstOrNull { it.isFile }
+            // A real ffmpeg is over 20 MB. Anything small is a package-manager shim (Chocolatey, Scoop) that only points
+            // somewhere else and does not work once copied, so it is skipped.
+            val found = candidates.map { File(it, exe) }.firstOrNull { it.isFile && it.length() > 20_000_000L }
             if (found != null) {
                 found.copyTo(File(dest, exe), overwrite = true)
             }

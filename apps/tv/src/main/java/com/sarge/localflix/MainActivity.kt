@@ -100,9 +100,7 @@ class MainActivity : FragmentActivity() {
         b.connVersion.text = "v${BuildConfig.VERSION_NAME}"
 
         b.connRetry.setOnClickListener { startFlow() }
-        b.connManualLink.setOnClickListener { setManualOpen(!manualOpen, focusInput = true) }
-        b.connConnect.setOnClickListener { connectManual() }
-        b.connInput.setOnEditorActionListener { _, _, _ -> connectManual(); true }
+        b.connManualLink.setOnClickListener { showAddressDialog() }
 
         webView = createWebView().also { b.webHolder.addView(it) }
         startFlow()
@@ -127,10 +125,9 @@ class MainActivity : FragmentActivity() {
         startJob?.cancel()
         autoJob?.cancel()
         startJob = lifecycleScope.launch {
-            val saved = savedUrl()
-            showConnect("Looking for LocalFlix ...", busy = true)
+            showConnect("Looking for LocalFlix on your Wi-Fi ...", busy = true)
 
-            // Race the saved address against the automatic search. The first one that really answers wins.
+            // Race the saved address against both automatic searches. The first one that really answers wins.
             val winner = findServer()
             val winnerUrl: String? = winner?.first
             val winnerName: String? = winner?.second
@@ -143,7 +140,7 @@ class MainActivity : FragmentActivity() {
                 return@launch
             }
 
-            showConnect(notFoundMessage(), busy = false, searching = true, prefill = saved)
+            showConnect(notFoundMessage(), busy = false, searching = true)
             startAutoRetry()
         }
     }
@@ -156,17 +153,26 @@ class MainActivity : FragmentActivity() {
     private suspend fun findServer(): Pair<String, String?>? = coroutineScope {
         val saved = savedUrl()
         val result = CompletableDeferred<Pair<String, String?>?>()
-        val pending = AtomicInteger(2)
+        val pending = AtomicInteger(3)
         fun finish(r: Pair<String, String?>?) {
             if (r != null) result.complete(r) else if (pending.decrementAndGet() == 0) result.complete(null)
         }
+        val port = saved.takeIf { it.isNotEmpty() }?.let { Uri.parse(it).port }?.takeIf { it > 0 } ?: 8080
         val jobs = listOf(
             launch(Dispatchers.IO) {
                 finish(if (saved.isNotEmpty() && checkServerQuick(saved)) saved to null else null)
             },
+            // Fallback for when the UDP answer is blocked: knocks on the web port of the Wi-Fi addresses. It waits a moment
+            // first, so a normal start never floods the TV's Wi-Fi with it.
             launch(Dispatchers.IO) {
+                delay(1200)
+                val found = Discovery.findByTcp(port) { checkServerQuick(it) }
+                finish(found?.let { it.url to null })
+            },
+            launch(Dispatchers.IO) {
+                // The answer is LocalFlix's own JSON, so it is trusted as it is: no second check that could time out.
                 val found = Discovery.find(applicationContext)
-                finish(if (found != null && checkServerQuick(found.url)) found.url to found.name.takeIf { it.isNotEmpty() } else null)
+                finish(found?.let { it.url to it.name.takeIf { n -> n.isNotEmpty() } })
             },
         )
         val r = result.await()
@@ -211,21 +217,22 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun connectManual() {
-        val url = Http.normalizeServer(b.connInput.text.toString())
+    private fun connectManual(typed: String) {
+        val url = Http.normalizeServer(typed)
         if (url == null) {
-            showConnect("That does not look like an address.\nExample: http://192.168.1.10:8080", busy = false, manual = true, prefill = b.connInput.text.toString())
+            showConnect("That does not look like an address.\nExample: http://192.168.1.10:8080", busy = false)
             return
         }
         startJob?.cancel()
         autoJob?.cancel()
         startJob = lifecycleScope.launch {
-            showConnect("Checking $url ...", busy = true, manual = true, prefill = url)
+            showConnect("Checking $url ...", busy = true)
             if (checkServer(url)) {
                 saveUrl(url)
                 openWeb(url)
             } else {
-                showConnect("No LocalFlix server answered at $url.\nCheck the address and that LocalFlix is running.", busy = false, manual = true, prefill = url)
+                showConnect("No LocalFlix server answered at $url.\nCheck the address and that LocalFlix is running.", busy = false)
+                manualPrefill = url
             }
         }
     }
@@ -246,12 +253,12 @@ class MainActivity : FragmentActivity() {
      */
     private suspend fun checkServerQuick(url: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            val text = Http.getText("$url/api/ping", 2000, 2500)
+            val text = Http.getText("$url/api/ping", 2500, 4000)
             JSONObject(text).optString("name") == "LocalFlix"
         } catch (e: Exception) {
             // Older server without /api/ping — fall back to /api/info
             try {
-                JSONObject(Http.getText("$url/api/info", 2000, 2500)).optString("name") == "LocalFlix"
+                JSONObject(Http.getText("$url/api/info", 2500, 4000)).optString("name") == "LocalFlix"
             } catch (e2: Exception) {
                 false
             }
@@ -262,35 +269,36 @@ class MainActivity : FragmentActivity() {
     private fun showChangeServer() {
         startJob?.cancel()
         autoJob?.cancel()
-        showConnect("Press Retry to look for LocalFlix again,\nor enter its address below.", busy = false, manual = true, prefill = savedUrl())
+        showConnect("Press Retry to look for LocalFlix again,\nor enter its address yourself.", busy = false)
+        showAddressDialog()
     }
 
     private fun notFoundMessage(): String =
         "We cannot find LocalFlix yet.\nOpen LocalFlix on your PC or phone and press Start sharing.\nThis screen keeps looking by itself."
 
-    /** The address box is hidden behind a link, so a first-time user only sees Retry. */
-    private var manualOpen = false
+    /** What the address pop-up starts with: the last address that failed, else the saved one, else our network. */
+    private var manualPrefill = ""
 
-    private fun setManualOpen(open: Boolean, focusInput: Boolean = false) {
-        manualOpen = open
-        b.connManualBox.visibility = if (open) View.VISIBLE else View.GONE
-        b.connManualLink.text = if (open) "Hide the address box  \u25B4" else "Enter the address yourself  \u25BE"
-        if (open && focusInput) b.connInput.requestFocus()
+    /** The address is typed in a pop-up in the middle of the screen (the TV keyboard needs a real, visible field). */
+    private fun showAddressDialog() {
+        val start = manualPrefill.ifEmpty { savedUrl() }.ifEmpty { Discovery.networkHint() }
+        showInputDialog("Enter the address", start, "http://192.168.1.10:8080", "url", "Connect",
+            "Open LocalFlix on your PC or phone. The address is on its first screen.") { text, submit ->
+            if (submit && text != null) { manualPrefill = text; connectManual(text) }
+        }
     }
 
     /**
      * [busy]: working on something now (spinner). [searching]: nothing found yet, but the screen keeps looking by itself
-     * (spinner too, and Retry stays the focused button). [manual]: open the address box, for the places that ask for one.
+     * (spinner too, and Retry stays the focused button).
      */
-    private fun showConnect(status: String, busy: Boolean, manual: Boolean = false, prefill: String = "", searching: Boolean = false) {
+    private fun showConnect(status: String, busy: Boolean, searching: Boolean = false) {
         b.webHolder.visibility = View.GONE
         b.connectPanel.visibility = View.VISIBLE
         b.connStatus.text = status
         b.connProgress.visibility = if (busy || searching) View.VISIBLE else View.GONE
-        if (manual) setManualOpen(true) else setManualOpen(manualOpen)
-        if (prefill.isNotEmpty() && b.connInput.text.toString() != prefill) b.connInput.setText(prefill)
         // Focus something right away so the remote always has a target.
-        if (manual && !busy) b.connInput.requestFocus() else if (!b.connManualLink.isFocused && !b.connInput.isFocused && !b.connConnect.isFocused) b.connRetry.requestFocus()
+        if (!b.connManualLink.isFocused) b.connRetry.requestFocus()
     }
 
     private fun showWeb() {
@@ -386,7 +394,7 @@ class MainActivity : FragmentActivity() {
 
     private fun pageError(message: String) {
         pageFailed = true
-        showConnect("$message\nThis screen keeps looking by itself.", busy = false, searching = true, prefill = serverUrl)
+        showConnect("$message\nThis screen keeps looking by itself.", busy = false, searching = true)
         startAutoRetry()
     }
 
@@ -447,7 +455,16 @@ class MainActivity : FragmentActivity() {
 
     private var textDialog: Dialog? = null
 
-    private fun showTextInput(title: String, value: String, hint: String, kind: String) {
+    private fun showTextInput(title: String, value: String, hint: String, kind: String) =
+        showInputDialog(title, value, hint, kind, if (kind == "search") "Search" else "OK", null) { text, submit ->
+            val arg = if (text == null) "null" else JSONObject.quote(text)
+            webView?.evaluateJavascript("window.LF && LF.onNativeText && LF.onNativeText($arg, $submit)", null)
+            webView?.requestFocus()
+        }
+
+    /** A box in the middle of the screen with a text field, the TV keyboard, and OK / Cancel. */
+    private fun showInputDialog(title: String, value: String, hint: String, kind: String, okLabel: String, note: String?,
+                                onResult: (String?, Boolean) -> Unit) {
         textDialog?.dismiss()
         val d = Dialog(this)
         var done = false
@@ -455,9 +472,7 @@ class MainActivity : FragmentActivity() {
             if (done) return
             done = true
             d.dismiss()
-            val arg = if (text == null) "null" else JSONObject.quote(text)
-            webView?.evaluateJavascript("window.LF && LF.onNativeText && LF.onNativeText($arg, $submit)", null)
-            webView?.requestFocus()
+            onResult(text, submit)
         }
         val dp = resources.displayMetrics.density
         fun px(v: Int) = (v * dp).toInt()
@@ -471,6 +486,9 @@ class MainActivity : FragmentActivity() {
         box.addView(TextView(this).apply {
             text = title; textSize = 22f; setTextColor(Color.WHITE); setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
+        if (note != null) box.addView(TextView(this).apply {
+            text = note; textSize = 15f; setTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+        }, LinearLayout.LayoutParams(px(560), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(6) })
         val edit = EditText(this).apply {
             setText(value); setSelection(value.length)
             this.hint = hint
@@ -501,7 +519,7 @@ class MainActivity : FragmentActivity() {
         fun btn(label: String, onClick: () -> Unit) = Button(this, null, 0, R.style.PlayerBtn).apply {
             text = label; setOnClickListener { onClick() }
         }
-        row.addView(btn(if (kind == "search") "Search" else "OK") { finishWith(edit.text.toString(), true) },
+        row.addView(btn(okLabel) { finishWith(edit.text.toString(), true) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(52)).apply { marginEnd = px(10) })
         row.addView(btn("Cancel") { finishWith(null, false) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(52)))
         box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(18) })

@@ -154,7 +154,7 @@ The **LocalFlix** icon appears on the TV home screen.
 5. If not, the screen says **We cannot find LocalFlix yet** and shows one button, **Retry**. Start sharing in LocalFlix on the PC or phone. The screen keeps looking by itself, so it opens as soon as the server is on. You can also press **Retry** to look right now.
 6. The app saves the address after the server answers.
 
-**Still nothing?** Choose the small link **Enter the address yourself** under **Retry**. A box opens. Type the address shown on the Home screen of the LocalFlix app (Windows or phone), for example `192.168.1.10` (or `http://192.168.1.10:8080`), and press **Connect**.
+**Still nothing?** Choose the small link **Enter the address yourself** under **Retry**. A box opens in the middle of the screen, already filled with the first numbers of your network. Type the address shown on the Home screen of the LocalFlix app (Windows or phone), for example `192.168.1.10` (or `http://192.168.1.10:8080`), and press **Connect**.
 
 ### Change the server address later
 

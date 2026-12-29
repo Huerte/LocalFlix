@@ -71,7 +71,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ui.topBar("LocalFlix", actionIcon = R.drawable.ic_sliders, actionLabel = "Settings", action = {
             startActivity(Intent(this, SettingsActivity::class.java))
-        }, extraIcon = R.drawable.ic_coffee, extraLabel = "Support on Ko-fi", extra = { Links.open(this, Links.KOFI) }, extraTint = ui.color(R.color.muted)))
+        }, extraIcon = R.drawable.ic_coffee, extraLabel = "Support on Ko-fi", extra = { Links.open(this, Links.KOFI) }, extraTint = ui.color(R.color.accent)))
         stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16)) }
         val stageScroll = ScrollView(this).apply {
             isFillViewport = true
@@ -148,12 +148,12 @@ class MainActivity : Activity() {
             }
             else -> {
                 val full = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                val status = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                val status = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 status.addView(View(this).apply {
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.color(R.color.ok)) }
-                    layoutParams = LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply { rightMargin = ui.dp(8) }
+                    layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)).apply { rightMargin = ui.dp(10) }
                 })
-                status.addView(ui.text("Sharing", 15f, ui.color(R.color.muted), medium = true).apply { setLineSpacing(0f, 1f) })
+                status.addView(ui.text("Sharing", 16f, ui.color(R.color.text), medium = true).apply { setLineSpacing(0f, 1f) })
                 stage.addView(status)
                 countView = ui.text("", 32f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(14), 0, ui.dp(6)) }
                 stage.addView(countView)

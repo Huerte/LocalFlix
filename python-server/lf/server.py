@@ -474,7 +474,7 @@ def create_app():
         lang = request.args.get("lang") or "en"
         if not re.fullmatch(r"[a-z]{2,3}", lang):
             lang = "en"
-        results, failed = online_subs.search(cfg, q or m["title"], None if q else m["year"], lang)
+        results, failed = online_subs.search(cfg, q or online.search_title(m["title"]), None if q else m["year"], lang)
         return jsonify({"results": results, "failed": failed})
 
     @app.route("/api/subtitle-upload/<mid>", methods=["POST"])

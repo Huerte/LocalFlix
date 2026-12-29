@@ -1,6 +1,7 @@
 package com.sarge.localflix.core.service
 
 import com.sarge.localflix.core.domain.PosterCandidate
+import com.sarge.localflix.core.parser.TitleParser
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -23,7 +24,50 @@ object OnlinePosterClient {
         10752 to "War", 37 to "Western",
     )
 
+    /**
+     * Searches for [title] without tags such as "Tagalog". If that finds nothing, words are dropped from the end one at
+     * a time (never below two), so a name with extra text still gets the closest movies.
+     */
     fun search(title: String, year: Int?, tmdbKey: String?): Pair<List<PosterCandidate>, String?> {
+        var words = TitleParser.searchTitle(title).split(' ').filter { it.isNotBlank() }
+        while (true) {
+            val found = searchOnce(words.joinToString(" "), year, tmdbKey)
+            if (found.first.isNotEmpty() || found.second != null || words.size <= 2) return found
+            words = words.dropLast(1)
+        }
+    }
+
+    /** The one search result whose name really is this movie's, or null. Used when no person is there to choose. */
+    fun closest(title: String, year: Int?, tmdbKey: String?): PosterCandidate? {
+        val (found, error) = search(title, year, tmdbKey)
+        if (found.isEmpty() && error != null) throw IOException(error)
+        return pickClosest(TitleParser.searchTitle(title), year, found)
+    }
+
+    internal fun pickClosest(title: String, year: Int?, found: List<PosterCandidate>): PosterCandidate? {
+        fun norm(s: String) = s.lowercase().replace("&", " and ").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        val want = norm(title)
+        val thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        fun score(c: PosterCandidate): Int {
+            val y = Regex("\\((\\d{4})\\)\\s*$").find(c.label)?.groupValues?.get(1)?.toInt()
+            val name = norm(c.label.replace(Regex("\\s*\\(\\d{4}\\)\\s*$"), ""))
+            val (short, long) = if (name.length < want.length) name to want else want to name
+            val names = when {
+                name == want -> 6
+                short.contains(' ') && long.startsWith("$short ") -> 4
+                // A one-word name with a subtitle ("Merantau Warrior") counts only as the service's first answer.
+                c === found.first() && long.startsWith("$short ") -> 2
+                else -> return 0
+            }
+            // A film that is not out yet is rarely the file on someone's disk.
+            val unreleased = if (y != null && y > thisYear) 1 else 0
+            return names - unreleased + if (year != null && y == year) 1 else 0
+        }
+        // maxByOrNull keeps the first of equals, so the service's own order decides a tie.
+        return found.maxByOrNull(::score)?.takeIf { score(it) > 0 }
+    }
+
+    private fun searchOnce(title: String, year: Int?, tmdbKey: String?): Pair<List<PosterCandidate>, String?> {
         val out = ArrayList<PosterCandidate>()
         var error: String? = null
         if (!tmdbKey.isNullOrBlank()) {
@@ -65,7 +109,8 @@ object OnlinePosterClient {
      * The best TMDB match for a movie (first result with a poster), used by the automatic poster pipeline.
      * Throws when TMDB cannot be reached, returns null when it simply has no match.
      */
-    fun bestTmdb(title: String, year: Int?, key: String): PosterCandidate? = searchTmdb(title, year, key.trim()).firstOrNull()
+    fun bestTmdb(title: String, year: Int?, key: String): PosterCandidate? =
+        searchTmdb(TitleParser.searchTitle(title), year, key.trim()).firstOrNull()
 
     private fun searchTmdb(title: String, year: Int?, key: String): List<PosterCandidate> {
         fun query(withYear: Boolean): List<PosterCandidate> {

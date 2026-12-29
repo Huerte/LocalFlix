@@ -812,6 +812,8 @@
               <button class="btn" type="button" id="sRefreshPosters">Regenerate Posters</button>
             </div>` : ''}
           </form>
+          <h3 style="margin:24px 0 6px">About</h3>
+          <p style="color:var(--muted);font-size:.85rem;line-height:1.55">LocalFlix, made by Huerte. Subtitles from OpenSubtitles.com and SubSource.net. Posters and movie details from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Videos are converted with FFmpeg. <a href="https://github.com/Huerte/LocalFlix/blob/main/NOTICE.md" target="_blank" rel="noopener">All credits</a></p>
         </div>
       </div>`;
       const modal = openModal(html);

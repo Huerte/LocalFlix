@@ -4,6 +4,7 @@ import com.sarge.localflix.core.domain.Cue
 import com.sarge.localflix.core.domain.ServerConfigPort
 import com.sarge.localflix.core.domain.TranscoderPort
 import com.sarge.localflix.core.parser.Subtitles
+import com.sarge.localflix.core.parser.TitleParser
 import com.sarge.localflix.core.service.LibraryCatalog
 import com.sarge.localflix.core.service.OnlinePosterClient
 import com.sarge.localflix.core.service.OnlineSubtitleClient
@@ -51,7 +52,7 @@ internal class PosterAndSubtitleRoutes(
         }
         val query = s.parameters["q"]?.firstOrNull()?.trim().orEmpty()
         val lang = s.parameters["lang"]?.firstOrNull()?.takeIf { it.matches(Regex("[a-z]{2,3}")) } ?: "en"
-        val found = online.search(query.ifEmpty { m.title }, if (query.isEmpty()) m.year else null, lang)
+        val found = online.search(query.ifEmpty { TitleParser.searchTitle(m.title) }, if (query.isEmpty()) m.year else null, lang)
         val hits = JSONArray()
         found.hits.forEach {
             hits.put(JSONObject().put("provider", it.provider).put("id", it.id).put("release", it.release).put("lang", it.lang)

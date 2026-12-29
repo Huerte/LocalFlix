@@ -44,6 +44,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import androidx.compose.material.AlertDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 /** All covers in a grid. Click one to open the picker beside it. Esc closes the picker. */
 @Composable
@@ -84,6 +92,52 @@ fun PostersScreen(
         if (i >= 0 && gridState.layoutInfo.visibleItemsInfo.none { it.index == i }) gridState.animateScrollToItem(i)
     }
     val active = selectedId?.let { id -> movies.firstOrNull { it.id == id } }
+    val scope = rememberCoroutineScope()
+    var pickLabel by remember { mutableStateOf<String?>(null) }   // not null while posters are being looked up
+    var pickResult by remember { mutableStateOf("") }
+    var askChosen by remember { mutableStateOf(0) }   // above 0 while asking whether to replace chosen posters
+    fun pickAll(replace: Boolean) {
+        askChosen = 0
+        pickLabel = "Looking online..."
+        pickResult = ""
+        scope.launch {
+            val url = "$baseUrl/api/auto-posters"
+            var s = runCatching { JSONObject(DesktopPosterHttp.fetchText(url + if (replace) "?replace=1" else "", "POST", ByteArray(0))) }.getOrNull()
+            if (s != null && s.optInt("queued") == 0 && s.optInt("left") == 0) pickResult = "Nothing to change: every movie already has a chosen poster."
+            else {
+                while (s != null && s.optInt("left") > 0) {
+                    pickLabel = "Looking online... ${s.optInt("left")} left"
+                    delay(1500)
+                    s = runCatching { JSONObject(DesktopPosterHttp.fetchText(url)) }.getOrNull()
+                }
+                pickResult = if (s == null) "Could not reach the server." else "${s.optInt("found")} found, ${s.optInt("missed")} without a match."
+                movies.forEach { onPosterChanged(it.id) }
+            }
+            pickLabel = null
+        }
+    }
+    fun askPickAll() {
+        scope.launch {
+            val chosen = runCatching { JSONObject(DesktopPosterHttp.fetchText("$baseUrl/api/auto-posters")).optInt("chosen") }.getOrDefault(0)
+            if (chosen == 0) pickAll(false) else askChosen = chosen
+        }
+    }
+    if (askChosen > 0) {
+        AlertDialog(
+            onDismissRequest = { askChosen = 0 },
+            backgroundColor = LfColors.Panel,
+            title = { Text("Replace chosen posters?") },
+            text = { Text("$askChosen of your movies already have a chosen poster. Replacing them cannot be undone.") },
+            confirmButton = { LfButton("Keep them", { pickAll(false) }, style = LfButtonStyle.Primary) },
+            dismissButton = {
+                Row {
+                    LfButton("Cancel", { askChosen = 0 })
+                    Spacer(Modifier.width(LfSpace.sm))
+                    LfButton("Replace all", { pickAll(true) })
+                }
+            },
+        )
+    }
 
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -97,7 +151,10 @@ fun PostersScreen(
                     if (loading) "loading..." else if (query.isBlank()) "${movies.size} movies" else "${filtered.size} of ${movies.size}",
                     color = LfColors.Faint, fontSize = 13.sp,
                 )
+                if (pickResult.isNotEmpty()) Text("  ·  $pickResult", color = LfColors.Dim, fontSize = 13.sp)
                 Spacer(Modifier.weight(1f))
+                LfButton(pickLabel ?: "Find posters for all movies", { askPickAll() }, enabled = pickLabel == null && movies.isNotEmpty())
+                Spacer(Modifier.width(LfSpace.md))
                 LfTextField(query, onQuery, "Find a movie", Modifier.width(260.dp), leading = LucideIcons.Search)
             }
             when {

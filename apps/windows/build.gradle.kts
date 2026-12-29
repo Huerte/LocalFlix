@@ -70,6 +70,7 @@ val installerLicense = tasks.register("prepareInstallerLicense") {
               - FFmpeg (https://ffmpeg.org), used to convert movies your TV cannot play. FFmpeg is licensed under the GPL / LGPL.
               - Java runtime (OpenJDK), GPL v2 with the Classpath Exception.
               - NanoHTTPD (BSD), JmDNS (Apache 2.0), JNA (Apache 2.0) and JetBrains Compose (Apache 2.0).
+              - Subtitles from OpenSubtitles.com and SubSource.net.
               - Poster data from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
             The full license text follows.

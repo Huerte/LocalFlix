@@ -116,7 +116,7 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
                 }
                 Hairline()
                 Text(
-                    "Poster data from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+                    "Subtitles from OpenSubtitles.com and SubSource.net. Posters and movie details from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Videos are converted with FFmpeg. Every library used is listed in NOTICE.md on GitHub.",
                     color = LfColors.Faint, fontSize = 12.sp, lineHeight = 17.sp,
                     modifier = Modifier.padding(horizontal = LfSpace.lg, vertical = LfSpace.md),
                 )

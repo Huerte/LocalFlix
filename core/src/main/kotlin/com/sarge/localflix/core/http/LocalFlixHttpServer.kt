@@ -87,6 +87,7 @@ class LocalFlixHttpServer(
             path.startsWith("/api/poster/") -> mediaRoutes.posterSet(path.removePrefix("/api/poster/"), s)
             path == "/api/rescan" -> rescan(s)
             path == "/api/refresh-posters" -> refreshPosters(s)
+            path == "/api/auto-posters" -> autoPosters(s)
             path == "/api/settings" -> settings(s)
             path == "/api/subtitle-library" -> mediaRoutes.subtitleLibrary(s)
             path.startsWith("/api/subtitle-online/") -> mediaRoutes.onlineSubtitles(path.removePrefix("/api/subtitle-online/"), s)
@@ -163,6 +164,16 @@ class LocalFlixHttpServer(
         if (!isAdmin(s)) return json(Response.Status.FORBIDDEN, JSONObject())
         posters.schedule(catalog.all(force = true), refresh = true)
         return json(Response.Status.OK, JSONObject().put("queued", posters.pendingCount()))
+    }
+
+    /** POST starts "find posters for all movies" (replace=1 includes chosen ones); GET says how far it is. */
+    private fun autoPosters(s: IHTTPSession): Response {
+        val start = s.method == Method.POST
+        if (start) s.parseBody(HashMap())
+        if (!isAdmin(s)) return json(Response.Status.FORBIDDEN, JSONObject())
+        val queued = if (start) posters.pickAll(catalog.all(), s.parameters["replace"]?.firstOrNull() == "1") else 0
+        val (left, found, missed) = posters.pickAllStatus()
+        return json(Response.Status.OK, JSONObject().put("queued", queued).put("left", left).put("found", found).put("missed", missed).put("chosen", posters.chosenCount(catalog.all())))
     }
 
     private fun settings(s: IHTTPSession): Response {

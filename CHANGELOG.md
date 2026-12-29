@@ -4,17 +4,12 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
 ### Added
 - **Find posters for all movies** button in the Posters screen of the Windows and phone apps. It uses the closest online match; posters you chose yourself are kept unless you ask to replace them
 - Credits for every third-party service and library: `NOTICE.md`, the README and the About sections
 - Online subtitle search and download in the web page, the same as in the TV app: **Search online** in the player and **Get CC** on a movie's page. Works with the Windows app, the phone app and the Python server (the Python server needs your own keys, or `OPENSUBTITLES_KEY` / `SUBSOURCE_KEY`)
-
-### Fixed
-- Poster and subtitle search ignore tags such as "Tagalog" or "Dubbed" at the end of a movie name
-
-## [3.0.0] - 2026-12-29
-
-### Added
 - Windows portable build (`LocalFlix-Windows-Portable.zip`): unzip and run `LocalFlix.exe`, no installation. Includes the license
 - TV app: animated skeleton loading on every card and on the opening screen
 - Web player: Library page with a single Filters panel
@@ -25,6 +20,7 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - Smoother browsing on low-end TVs
 
 ### Fixed
+- Poster and subtitle search ignore tags such as "Tagalog" or "Dubbed" at the end of a movie name
 - Web player: Enter on a button opens its menu, arrow keys seek 10 seconds, subtitles return after turning them off and on, buttons fit on phone screens
 - Phone app: posters appear by themselves when they are ready
 

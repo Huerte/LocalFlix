@@ -16,12 +16,23 @@ apps/windows/    Windows app (Compose Desktop)          Gradle module :windows
 apps/phone/      Android phone-as-server app            Gradle module :phone
 apps/tv/         Android TV app (the remote-friendly client)   Gradle module :tv
 web/             the web player every server serves (HTML, CSS, JS)
+native/          Rust subtitle auto-sync (zsync), from ZPlayer
 python-server/   Python command-line server for Linux and macOS (a second copy of the server: port changes by hand)
 testdata/        title and subtitle examples that every parser must pass
 docs/            guides for people who use LocalFlix
 ```
 
 All the Kotlin parts are one Gradle build: open the **repo root** in Android Studio or IntelliJ IDEA.
+
+## Rust for the subtitle sync
+
+Building the Windows or phone app also builds `native/`, so install [Rust](https://rustup.rs) first. For the phone app, add the Android targets and have the Android NDK installed:
+
+```powershell
+rustup target add aarch64-linux-android armv7-linux-androideabi
+```
+
+The Python server uses the same program. Build it with `cargo build --release` in `native`.
 
 ## Running from source
 

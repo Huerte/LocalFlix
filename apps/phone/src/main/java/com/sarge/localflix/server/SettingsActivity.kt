@@ -52,7 +52,7 @@ class SettingsActivity : Activity() {
         list.addView(ui.sectionLabel("About"))
         val coffee = ui.row("Buy me a coffee", "Support LocalFlix on Ko-fi", icon = R.drawable.ic_coffee, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.KOFI) }.view
         val source = ui.row("Made by Huerte", "Open source on GitHub", icon = R.drawable.ic_code, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.GITHUB) }.view
-        val about = ui.row("LocalFlix Server $VERSION", "Subtitles from OpenSubtitles.com and SubSource.net. Posters and movie details from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Includes FFmpeg (ffmpeg.org, GPL) to convert videos a TV cannot play. Every library used is listed in NOTICE.md on GitHub.", icon = R.drawable.ic_info).view
+        val about = ui.row("About LocalFlix", "Version $VERSION  ·  Credits and licences", chevron = true, icon = R.drawable.ic_info) { showCredits() }.view
         list.addView(ui.card(coffee, source, about))
         list.addView(android.view.View(this), LinearLayout.LayoutParams(1, ui.dp(24)))
 
@@ -86,6 +86,28 @@ class SettingsActivity : Activity() {
     private fun useAll() {
         if (Folders.allFilesGranted()) { Folders.useAllStorage(this, prefs); recreate() }
         else { wantAll = true; Folders.askAllFiles(this) }
+    }
+
+    /** The full credits, out of the way until asked for. */
+    private fun showCredits() {
+        AlertDialog.Builder(this, R.style.Dialog).setTitle("LocalFlix Server $VERSION").setMessage(
+            """
+            Made by Huerte. Free software under the GNU GPL v3.
+
+            SUBTITLES
+            OpenSubtitles.com and SubSource.net
+
+            POSTERS AND MOVIE DETAILS
+            TMDB and IMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+            SOFTWARE INCLUDED
+            FFmpeg (ffmpeg.org, GPL), converts videos a TV cannot play
+            Subtitle auto-sync from ZPlayer (GPL), with earshot speech detection (MIT or Apache 2.0)
+            NanoHTTPD (BSD), Kotlin and AndroidX (Apache 2.0)
+
+            The full list is in NOTICE.md on GitHub.
+            """.trimIndent())
+            .setPositiveButton("Close", null).setNeutralButton("All credits") { _, _ -> Links.open(this, "${Links.GITHUB}/blob/main/NOTICE.md") }.show()
     }
 
     private fun input(hint: String, value: String, numeric: Boolean = false) = EditText(this).apply {

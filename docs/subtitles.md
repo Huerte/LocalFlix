@@ -33,20 +33,25 @@ Open the **Subtitles** menu and look under **Add subtitles**:
 - **Browse subtitle folder** (in the TV app: **Browse subtitle files**): search all the subtitle files LocalFlix knows, and pick one.
 - **Upload from this device** (browser only): send a subtitle file from your phone or computer.
 
-## Change the size, position, colour and timing
+## Change the size, position and colour
 
-Open **Subtitles**, then **Appearance and timing**. You can change:
+Open **Subtitles**, then **Appearance**. You can change:
 
 - **Size** and **Position**
-- **Delay**, in steps of 0.1 seconds
-  - Use **+** when the subtitles appear **too early**.
-  - Use **-** when the subtitles appear **too late**.
-  - On the TV, hold **OK** to keep stepping.
-  - The delay is saved for each movie.
 - **Color** and **Background**
 - **Reset to defaults**
 
-**In the browser** there is also a **Subtitle sync** screen. It has quick buttons (from -5 s to +5 s) and small steps (-1 s, -0.5 s, -0.1 s, +0.1 s, +0.5 s, +1 s). While you watch, the keys `[` and `]` move the timing by 0.5 seconds. **Reset offset to 0** puts it back. The TV app does not have this screen. Use **Appearance and timing** there.
+## Adjust the timing by hand
+
+Choose a subtitle, open **Subtitles**, then **Adjust timing**. The menu closes, and two arrows with the delay sit at the side, so you can watch the movie while you adjust.
+
+- Press **Up** when the subtitles appear **too early**.
+- Press **Down** when the subtitles appear **too late**.
+- Each press moves 0.1 seconds. Hold the button to keep going, up to 60 seconds.
+- **Left** and **Right** still skip 10 seconds.
+- Press **OK** or **Back** when you are done.
+
+With a mouse or touch, press the arrows, then **Done** or anywhere on the picture. In the browser, the keys `[` and `]` also move the timing by 0.5 seconds. The delay is saved for each movie.
 
 ## Subtitles not found?
 
@@ -56,6 +61,12 @@ Open **Subtitles**, then **Appearance and timing**. You can change:
 4. Choose the file by hand: **Subtitles**, then **Browse subtitle folder**.
 
 More help: [Fixes for common problems](troubleshooting.md).
+
+## Sync a subtitle that is early or late
+
+Choose the subtitle, open the subtitle menu on the TV or in the web page, and pick **Auto-sync to the speech**. The server listens to the whole movie, which takes a minute or two, and saves a new copy of the subtitle that fits, also when scenes were cut. Your own file is not changed.
+
+This needs the Windows app, the phone app, or the Python server with ffmpeg and the sync program. To build that program from the source code, install [Rust](https://rustup.rs) and run `cargo build --release` in the `native` folder.
 
 ## Download subtitles online
 

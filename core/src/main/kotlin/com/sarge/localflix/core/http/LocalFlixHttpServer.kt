@@ -91,6 +91,7 @@ class LocalFlixHttpServer(
             path == "/api/settings" -> settings(s)
             path == "/api/subtitle-library" -> mediaRoutes.subtitleLibrary(s)
             path.startsWith("/api/subtitle-online/") -> mediaRoutes.onlineSubtitles(path.removePrefix("/api/subtitle-online/"), s)
+            path.startsWith("/api/subtitle-sync/") -> mediaRoutes.syncSubtitle(path.removePrefix("/api/subtitle-sync/"), s)
             path.startsWith("/api/subtitle-upload/") -> mediaRoutes.subtitleUpload(path.removePrefix("/api/subtitle-upload/"), s)
             path.startsWith("/api/subtitle/") -> mediaRoutes.serveSubtitle(path.removePrefix("/api/subtitle/"))
             path.startsWith("/api/embedded-subtitle/") -> mediaRoutes.serveEmbeddedSubtitle(path.removePrefix("/api/embedded-subtitle/"))
@@ -122,6 +123,7 @@ class LocalFlixHttpServer(
                 .put("ffmpeg", transcoder.isAvailable)
                 .put("admin", isAdmin(s))
                 .put("poster_picker", true)
+                .put("subtitle_sync", transcoder.canSyncSubtitles)
                 .put("online_subtitles", mediaRoutes.onlineSubtitlesReady)
                 .put("poster_pending", posters.pendingCount()),
         )

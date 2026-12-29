@@ -15,7 +15,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file, send_from
 
 from .core import ROOT, SUB_EXTS, VERSION, Library, SubtitleIndex, cfg, parse_subtitles, to_vtt, track_label
 from .media import NOWIN, Media
-from . import online, online_subs
+from . import online, online_subs, sync
 from .posters import Posters
 
 DISCOVERY_PORT = 50505
@@ -207,7 +207,7 @@ def create_app():
         return jsonify({"name": "LocalFlix", "version": VERSION, "count": len(movies),
                         "movies_dir": cfg.movies_dir if is_local() else "", "movies_dir_ok": os.path.isdir(cfg.movies_dir),
                         "subtitle_files": len(subs.entries), "ffmpeg": media.available,
-                        "admin": is_local() or cfg.allow_remote_admin, "poster_picker": True, "online_subtitles": any(online_subs.keys(cfg)),
+                        "admin": is_local() or cfg.allow_remote_admin, "poster_picker": True, "subtitle_sync": bool(media.ffmpeg and sync.find()), "online_subtitles": any(online_subs.keys(cfg)),
                         "poster_pending": posters.pending_count()})
 
     @app.route("/api/movies")
@@ -476,6 +476,29 @@ def create_app():
             lang = "en"
         results, failed = online_subs.search(cfg, q or online.search_title(m["title"]), None if q else m["year"], lang)
         return jsonify({"results": results, "failed": failed})
+
+    @app.route("/api/subtitle-sync/<mid>/<sid>", methods=["POST"])
+    def sub_sync(mid, sid):
+        m = lib.get(mid)
+        entry = next((e for e in subs.entries if e["id"] == sid), None)
+        if not m or not entry:
+            return jsonify({"error": "Choose a subtitle file first."}), 400
+        zsync = sync.find()
+        if not (media.ffmpeg and zsync):
+            return jsonify({"error": "This server can't sync subtitles."}), 400
+        try:
+            fitted, parts, missing = sync.run(media.ffmpeg, zsync, m["full"], cues_for(sid))
+            stem = os.path.splitext(entry["name"])[0]
+            name = (stem[:-7] if stem.endswith(".synced") else stem) + ".synced.vtt"
+            d = os.path.join(cfg.data_dir, "uploaded_subs", mid)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, name), "w", encoding="utf-8", newline="\n") as f:
+                f.write(to_vtt(fitted))
+        except Exception as e:
+            return jsonify({"error": str(e) or "Couldn't listen to this video's sound."}), 422 if isinstance(e, ValueError) else 500
+        cache.clear()
+        lib.scan(force=True)
+        return jsonify({"saved": name, "parts": parts, "missing": missing, "tracks": tracks_of(m)})
 
     @app.route("/api/subtitle-upload/<mid>", methods=["POST"])
     def sub_upload(mid):

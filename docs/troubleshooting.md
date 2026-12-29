@@ -133,6 +133,12 @@ Open the **Posters** tab, click the movie, and pick another picture, or use a fr
 
 More: [Subtitles](subtitles.md).
 
+### Subtitles are early or late
+
+1. Choose the subtitle, then open **Subtitles** again.
+2. Choose **Auto-sync to the speech**. Wait a minute or two.
+3. Still a little off? Choose **Adjust timing**. Press **Up** when the subtitles are early, **Down** when they are late.
+
 ## Problems with the look of the app
 
 ### A white outline around a button or tab

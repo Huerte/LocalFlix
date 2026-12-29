@@ -36,6 +36,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Rust for the subtitle sync
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
+
       - name: Shared core tests, phone tests, both APKs
         run: |
           chmod +x gradlew

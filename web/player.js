@@ -6,6 +6,7 @@
   let root, v, E = {};
   let m = null, d = null, mode = 'direct', tOff = 0, audioN = 0, startAt = 0, wantAt = null;
   let tracks = [], curTrack = null, cues = [], subOffset = 0, menuView = '', hideT = null, saveT = 0, fellBack = false;
+  let syncing = false;
   let dragging = false, pendingT = null, pendingTimer = null, endTimer = null, tapT = 0, tapX = 0, clickT = null, inited = false, subSearchT = null;
   const COLORS = [['#ffffff', 'White'], ['#ffe14d', 'Yellow'], ['#66e0ff', 'Cyan'], ['#7dff9b', 'Green']];
   const ERR_CODEC = ['ac3', 'eac3', 'dts', 'dca', 'truehd', 'mlp'];
@@ -27,7 +28,7 @@
     root = $('#player'); v = $('#v');
     ['pTitle', 'pSub', 'pSpin', 'pBig', 'pFlash', 'bPlay', 'pBack', 'bFwd', 'bBack', 'bMute', 'vol', 'tCur', 'tDur',
       'bNext', 'bSubs', 'bAudio', 'bSet', 'bPip', 'bFull', 'seek', 'sBuf', 'sFill', 'sThumb', 'sTip',
-      'pMenu', 'pToast', 'endCard', 'pErr', 'subFile', 'cues', 'pBottom'].forEach((id) => { E[id] = $('#' + id); });
+      'pMenu', 'syncBar', 'pToast', 'endCard', 'pErr', 'subFile', 'cues', 'pBottom'].forEach((id) => { E[id] = $('#' + id); });
 
     E.pBack.onclick = () => P.close();
     E.bPlay.onclick = E.pBig.onclick = togglePlay;
@@ -82,11 +83,12 @@
     function preview(f, tip) { setSeekUI(f * total()); if (tip) showTip(f); }
 
     /* pointer on picture */
-    const isCtl = (el) => el.closest('.p-top,.p-bottom,.pmenu,.endcard,.perr,.big-play,.ptoast');
+    const isCtl = (el) => el.closest('.p-top,.p-bottom,.pmenu,.syncbar,.endcard,.perr,.big-play,.ptoast');
     root.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showUI(); });
     root.addEventListener('pointerup', (e) => {
       if (isCtl(e.target) || e.button > 0) return;
       if (menuView) { closeMenu(); return; }
+      if (!E.syncBar.hidden) { closeSync(); return; }      // a tap beside the stepper only closes it
       if (e.pointerType === 'mouse') {
         if (clickT) { clearTimeout(clickT); clickT = null; toggleFS(); return; }
         clickT = setTimeout(() => { clickT = null; togglePlay(); }, 240); return;
@@ -105,6 +107,7 @@
     root.addEventListener('drop', (e) => { e.preventDefault(); root.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) uploadSub(f); });
     E.subFile.onchange = () => { if (E.subFile.files[0]) uploadSub(E.subFile.files[0]); E.subFile.value = ''; };
     E.pMenu.addEventListener('click', onMenuClick);
+    bindSyncBar();
     window.addEventListener('resize', applySubStyle);
     root.addEventListener('focusin', () => showUI());
     // While a player menu is open the remote must never escape to the video controls behind it.
@@ -198,7 +201,7 @@
     if (P.active && m && m.id === movie.id) return;
     if (P.active) P.close(true);
     m = movie; d = null; tracks = []; curTrack = null; cues = []; fellBack = false; audioN = 0;
-    pendingT = null; menuView = '';
+    pendingT = null; menuView = ''; closeSync();
     P.active = true; root.hidden = false; document.body.classList.add('noscroll'); behind(true);
     root.classList.toggle('fill', LF.prefs.fit === 'cover');
     v.volume = LF.prefs.volume; v.muted = LF.prefs.muted; E.vol.value = v.volume;
@@ -325,7 +328,7 @@
         $('#ecPlay').onclick = goNext;
         $('#ecNo').onclick = () => { clearTimeout(endTimer); E.endCard.hidden = true; };
       };
-      E.endCard.hidden = false; draw(); $('#ecPlay').focus();
+      closeSync(); E.endCard.hidden = false; draw(); $('#ecPlay').focus();
       (function step() { endTimer = setTimeout(() => { n--; if (n <= 0) goNext(); else { draw(); step(); } }, 1000); })();
     }
   }
@@ -363,6 +366,7 @@
     E.sBuf.style.width = Math.min(100, ((tOff + v.buffered.end(v.buffered.length - 1)) / tt) * 100) + '%';
   }
   function showUI(keep) {
+    if (E.syncBar && !E.syncBar.hidden) return;      // adjusting the timing: keep the picture clear
     root.classList.remove('hide-ui'); clearTimeout(hideT);
     if (keep === true) return;
     hideT = setTimeout(() => { if (!v.paused && !menuView && !dragging && !root.contains(document.activeElement && document.activeElement.closest('.pmenu'))) hideUI(); }, 3500);
@@ -455,17 +459,77 @@
       if (menuView) renderMenu();
     } catch (e) { toast(e.message || 'Upload failed.'); }
   }
-  function nudgeOffset(dt) {
-    subOffset = Math.round((subOffset + dt) * 10) / 10;
-    LF.store.set('lf.suboff.' + m.id, subOffset);
-    renderCues();
-    // Show a brief on-screen indicator so the user sees the current offset
-    toast((subOffset === 0 ? 'Subtitle sync reset' : 'Subtitle delay: ' + (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's'), null, 1200);
+  async function autoSync() {
+    if (syncing || !curTrack) return;
+    const movie = m.id, track = curTrack.id;
+    syncing = true; renderMenu(true);
+    toast('Listening to the movie. This takes a minute or two, you can keep watching.');
+    try {
+      const r = await LF.api('/api/subtitle-sync/' + movie + '/' + track, { method: 'POST', signal: AbortSignal.timeout(20 * 60000) });
+      if (m && m.id === movie) {
+        subOffset = 0; LF.store.set('lf.suboff.' + movie, 0);
+        await onlineSaved(r);
+        toast('Subtitle synced' + (r.missing ? ', ' + r.missing + ' lines from missing scenes hidden' : ''));
+      }
+    } catch (e) { toast(e.message || 'Could not sync this subtitle.'); }
+    syncing = false;
+    if (menuView) renderMenu(true);
   }
   function setOffset(val) {
-    subOffset = Math.round(val * 10) / 10;
+    subOffset = Math.max(-60, Math.min(60, Math.round(val * 10) / 10));
     LF.store.set('lf.suboff.' + m.id, subOffset);
     renderCues();
+    showOffset();
+  }
+  const offsetText = () => (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's';
+  function nudgeOffset(dt) {
+    setOffset(subOffset + dt);
+    if (E.syncBar.hidden) toast(subOffset === 0 ? 'Subtitle sync reset' : 'Subtitle delay: ' + offsetText(), null, 1200);
+  }
+
+  /* ---- subtitle timing: + / value / - over the running movie ---- */
+  function showOffset() {
+    $('#syncVal').textContent = offsetText();
+    $('#syncState').textContent = subOffset >= 60 ? 'Latest possible' : subOffset <= -60 ? 'Earliest possible'
+      : subOffset > 0 ? 'Subtitles later' : subOffset < 0 ? 'Subtitles sooner' : 'No change';
+  }
+  function openSync() {
+    closeMenu();
+    E.syncBar.hidden = false;
+    showOffset();
+    clearTimeout(hideT); root.classList.add('hide-ui');
+    E.syncBar.querySelector('[data-d="1"]').focus({ preventScroll: true });
+  }
+  let holdT = null;
+  function stopHold() {
+    clearTimeout(holdT); holdT = null;
+    E.syncBar.querySelectorAll('.on').forEach((x) => x.classList.remove('on'));
+  }
+  // One step at once, then more while the button or key stays down.
+  function startHold(dir) {
+    stopHold();
+    E.syncBar.querySelector(`[data-d="${dir}"]`).classList.add('on');
+    nudgeOffset(dir * 0.1);
+    const again = (wait) => { holdT = setTimeout(() => { nudgeOffset(dir * 0.1); again(80); }, wait); };
+    again(400);
+  }
+  function closeSync(refocus) {
+    if (!E.syncBar || E.syncBar.hidden) return;
+    stopHold();
+    E.syncBar.hidden = true;
+    showUI();
+    if (refocus) E.bSubs.focus();
+  }
+  function bindSyncBar() {
+    E.syncBar.addEventListener('pointerdown', (e) => { const d = +((e.target.closest('button') || {}).dataset || {}).d; if (d && !e.button) { e.preventDefault(); startHold(d); } });
+    ['pointerup', 'pointercancel', 'keyup', 'blur'].forEach((t) => window.addEventListener(t, stopHold));
+    E.syncBar.addEventListener('pointerout', stopHold);
+    E.syncBar.addEventListener('contextmenu', (e) => e.preventDefault());
+    E.syncBar.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.d === '0') closeSync(true);
+      else if (!e.detail) nudgeOffset(+b.dataset.d * 0.1);      // Enter or Space; pointers step on press
+    });
   }
 
   /* ---- menus ---- */
@@ -479,42 +543,20 @@
       h = head('Subtitles') + mi('Off', { on: !curTrack, act: 'sub:off' });
       tracks.forEach((t, i) => { h += mi(t.label, { on: curTrack === t, act: 'sub:' + i, sub: t.ext + (t.sub && t.ext !== 'Embedded' ? '  ·  ' + t.sub : '') }); });
       if (!tracks.length) h += '<div class="pm-g" style="text-transform:none;letter-spacing:0;font-size:.9rem;color:#c3c8d4;padding:8px 10px">No subtitle was found for this movie.</div>';
+      // Always listed when the server can do it, with the reason when it can't be used yet.
+      h += '<div class="pm-g">Timing</div>' + mi('Adjust timing', { act: curTrack ? 'sync' : 'nosync', tail: !!curTrack, sub: curTrack ? offsetText() : 'Choose a subtitle first' });
+      if (LF.info && LF.info.subtitle_sync) {
+        const why = !curTrack ? 'Choose a subtitle first' : curTrack.ext === 'Embedded' ? 'For subtitle files. This one is part of the video.' : '';
+        h += mi('Auto-sync to the speech', { act: why ? 'nosync' : 'autosync', sub: why || (syncing ? 'Listening to the movie...' : 'Also works when scenes were cut') });
+      }
       h += '<div class="pm-g">Add subtitles</div>' + (LF.info && LF.info.online_subtitles ? mi('Search online', { act: 'view:online', tail: 1, sub: 'OpenSubtitles and SubSource' }) : '') + mi('Browse subtitle folder', { act: 'view:browse', tail: 1 }) + mi('Upload from this device', { act: 'sub:upload' }) +
-        '<div class="pm-g">Customize</div>' + mi('Appearance and timing', { act: 'view:style', tail: 1, sub: subOffset ? 'Delay ' + (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's' : '' }) +
-        mi('Subtitle sync', { act: 'view:sync', tail: 1, sub: subOffset === 0 ? 'No offset' : (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's' });
+        '<div class="pm-g">Customize</div>' + mi('Appearance', { act: 'view:style', tail: 1 });
     } else if (menuView === 'browse') {
       h = head('Subtitle folder', true) + '<input class="pm-search" id="subQ" type="search" placeholder="Search subtitle files" aria-label="Search subtitle files" autocomplete="off"><div id="subList"></div>';
     } else if (menuView === 'online') {
       h = head('Search online', true) + '<div id="osBox"></div>';
-    } else if (menuView === 'sync') {
-      const offStr = (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's';
-      const presets = [-5, -2, -1, -0.5, 0, 0.5, 1, 2, 5];
-      h = head('Subtitle sync', true) +
-        `<div class="sync-panel">
-          <div class="sync-display">
-            <div class="sync-label">Current offset</div>
-            <div class="sync-val ${subOffset > 0 ? 'pos' : subOffset < 0 ? 'neg' : ''}" id="syncVal">${offStr}</div>
-            <div class="sync-hint">${subOffset === 0 ? 'Subtitles are in sync' : subOffset > 0 ? 'Subtitles appear later' : 'Subtitles appear earlier'}</div>
-          </div>
-          <div class="sync-presets">
-            ${presets.map((p) => `<button class="sync-chip${p === subOffset ? ' on' : ''}" type="button" data-act="setsync:${p}">${p > 0 ? '+' : ''}${p.toFixed(1)}s</button>`).join('')}
-          </div>
-          <div class="sync-fine">
-            <div class="sync-fine-row">
-              <button class="sync-nb" type="button" data-act="syncnudge:-1" aria-label="Back 1 second">-1s</button>
-              <button class="sync-nb" type="button" data-act="syncnudge:-0.5" aria-label="Back 0.5 seconds">-0.5s</button>
-              <button class="sync-nb lg" type="button" data-act="syncnudge:-0.1" aria-label="Back 0.1 seconds">-0.1s</button>
-              <button class="sync-nb lg" type="button" data-act="syncnudge:0.1" aria-label="Forward 0.1 seconds">+0.1s</button>
-              <button class="sync-nb" type="button" data-act="syncnudge:0.5" aria-label="Forward 0.5 seconds">+0.5s</button>
-              <button class="sync-nb" type="button" data-act="syncnudge:1" aria-label="Forward 1 second">+1s</button>
-            </div>
-            <div class="sync-tip">Use [ and ] keys to nudge ±0.5s while watching</div>
-          </div>
-          <button class="sync-reset" type="button" data-act="syncreset">Reset offset to 0</button>
-        </div>`;
     } else if (menuView === 'style') {
-      h = head('Appearance and timing', true) + step('Size', 'size', s.size + '%') + step('Position', 'pos', s.pos + '%') +
-        step('Delay', 'delay', (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's') +
+      h = head('Appearance', true) + step('Size', 'size', s.size + '%') + step('Position', 'pos', s.pos + '%') +
         `<div class="pm-step"><span>Color</span><div class="swatches" role="radiogroup" aria-label="Subtitle color">${COLORS.map((c) => `<button class="swatch" type="button" role="radio" aria-checked="${s.color === c[0]}" aria-label="${c[1]}" data-act="color:${c[0]}" style="background:${c[0]}"></button>`).join('')}</div></div>` +
         '<div class="pm-g">Background</div>' + [['outline', 'Outline only'], ['box', 'Dark box'], ['none', 'None']].map((b) => mi(b[1], { on: s.bg === b[0], act: 'bg:' + b[0] })).join('') +
         mi('Reset to defaults', { act: 'style:reset' });
@@ -543,11 +585,7 @@
     if (!keepFocus) {
       if (menuView === 'browse') { const sq = $('#subQ'); if (sq) sq.focus(); }
       else if (menuView === 'online') { const sq = pm.querySelector('.os-q'); if (sq) sq.focus(); }
-      else if (menuView === 'sync') {
-        // Focus the active preset chip, or the first nudge button if offset not in presets
-        const active = pm.querySelector('.sync-chip.on') || pm.querySelector('.sync-nb');
-        if (active) active.focus();
-      } else {
+      else {
         const f = pm.querySelector('[aria-checked="true"]') || pm.querySelector('.pm-i') || pm.querySelector('button');
         if (f) f.focus();
       }
@@ -556,7 +594,7 @@
   function onlineSaved(r) {
     const keep = tracks.filter((x) => x.ext === 'Embedded');
     tracks = r.tracks.map((t) => ({ id: t.id, label: t.label, lang: t.lang, ext: t.ext, url: '/api/subtitle/' + t.id, sub: t.name })).concat(keep);
-    selectTrack(tracks.find((x) => x.sub === r.saved) || tracks[0], true).then(() => {
+    return selectTrack(tracks.find((x) => x.sub === r.saved) || tracks[0], true).then(() => {
       if (menuView !== 'online') return;
       menuView = 'subs'; renderMenu();
     });
@@ -572,10 +610,10 @@
       $('#subList')._items = list;
     } catch { box.textContent = 'Could not read the subtitle folder.'; }
   }
-  function toggleMenu(mv) { if (menuView === mv) closeMenu(); else { menuView = mv; renderMenu(); showUI(true); } }
+  function toggleMenu(mv) { closeSync(); if (menuView === mv) closeMenu(); else { menuView = mv; renderMenu(); showUI(true); } }
   function closeMenu() { menuView = ''; E.pMenu.hidden = true; renderCues(); showUI(); }
   function menuBack() {
-    if (menuView === 'browse' || menuView === 'online' || menuView === 'style' || menuView === 'sync') { menuView = 'subs'; renderMenu(); }
+    if (menuView === 'browse' || menuView === 'online' || menuView === 'style') { menuView = 'subs'; renderMenu(); }
     else { const prev = menuView; closeMenu(); (prev === 'subs' ? E.bSubs : prev === 'audio' ? E.bAudio : E.bSet).focus(); }
   }
   function onMenuClick(e) {
@@ -586,6 +624,8 @@
     else if (a === 'back') menuBack();
     else if (a === 'sub:off') { selectTrack(null, true); renderMenu(true); const x = E.pMenu.querySelector('[data-act="sub:off"]'); if (x) x.focus(); }
     else if (a === 'sub:upload') E.subFile.click();
+    else if (a === 'sync') openSync();
+    else if (a === 'autosync') autoSync();
     else if (a.startsWith('sub:')) { selectTrack(tracks[+a.slice(4)], true).then(() => { renderMenu(true); const x = E.pMenu.querySelector(`[data-act="${a}"]`); if (x) x.focus(); }); }
     else if (a.startsWith('view:')) { menuView = a.slice(5); renderMenu(); }
     else if (a.startsWith('lib:')) {
@@ -596,25 +636,9 @@
     }
     else if (a === 'size:+' || a === 'size:-') { s.size = Math.max(50, Math.min(250, s.size + (a.endsWith('+') ? 10 : -10))); redraw(); }
     else if (a === 'pos:+' || a === 'pos:-') { s.pos = Math.max(2, Math.min(40, s.pos + (a.endsWith('+') ? 2 : -2))); redraw(); }
-    else if (a === 'delay:+' || a === 'delay:-') { nudgeOffset(a.endsWith('+') ? 0.1 : -0.1); redraw(); }
-    else if (a.startsWith('syncnudge:')) {
-      const dt = parseFloat(a.slice(10)); nudgeOffset(dt);
-      // Live-update the display in-place so focus is never lost (important for TV remote)
-      const syncValEl = E.pMenu.querySelector('#syncVal');
-      if (syncValEl) {
-        const offStr2 = (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's';
-        syncValEl.textContent = offStr2;
-        syncValEl.className = 'sync-val ' + (subOffset > 0 ? 'pos' : subOffset < 0 ? 'neg' : '');
-        const hintEl = syncValEl.nextElementSibling;
-        if (hintEl) hintEl.textContent = subOffset === 0 ? 'Subtitles are in sync' : subOffset > 0 ? 'Subtitles appear later' : 'Subtitles appear earlier';
-        E.pMenu.querySelectorAll('.sync-chip').forEach((c) => c.classList.toggle('on', parseFloat(c.dataset.act.slice(9)) === subOffset));
-      } else { redraw(); }
-    }
-    else if (a.startsWith('setsync:')) { setOffset(parseFloat(a.slice(8))); redraw(); }
-    else if (a === 'syncreset') { setOffset(0); redraw(); }
     else if (a.startsWith('color:')) { s.color = a.slice(6); redraw(); }
     else if (a.startsWith('bg:')) { s.bg = a.slice(3); redraw(); }
-    else if (a === 'style:reset') { LF.prefs.subStyle = { size: 100, color: '#ffffff', bg: 'outline', pos: 8 }; subOffset = 0; LF.store.set('lf.suboff.' + m.id, 0); redraw(); }
+    else if (a === 'style:reset') { LF.prefs.subStyle = { size: 100, color: '#ffffff', bg: 'outline', pos: 8 }; redraw(); }
     else if (a.startsWith('audio:')) {
       const n = +a.slice(6);
       if (n !== audioN) {
@@ -648,8 +672,14 @@
       e.preventDefault();
       if (!E.pErr.hidden) { P.close(); return true; }
       if (!E.endCard.hidden) { clearTimeout(endTimer); E.endCard.hidden = true; return true; }
-      if (menuView) menuBack(); else P.close();
+      if (!E.syncBar.hidden) closeSync(true); else if (menuView) menuBack(); else P.close();
       return true;
+    }
+    // Timing stepper open: Up / Down adjust (held keys repeat by our own timer), Left / Right still seek.
+    if (!E.syncBar.hidden) {
+      if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); if (!e.repeat) startHold(k === 'ArrowUp' ? 1 : -1); return true; }
+      if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); skip(k === 'ArrowLeft' ? -10 : 10); return true; }
+      if (k === 'Enter') { e.preventDefault(); if (!e.repeat) closeSync(true); return true; }
     }
     showUI();
     // Enter or Space on a button reached by keyboard or remote presses that button.

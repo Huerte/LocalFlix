@@ -108,6 +108,7 @@ Tap the gear on the Home screen. The settings are:
 | **TMDB key** | Optional. A free personal key adds more poster choices. It also gives each movie its genre, which becomes its category (Horror, Sci-Fi...). Without it, posters come from IMDb and categories follow your folders. |
 | **Let them change posters** | Off by default (*Off: only this phone can*). Turn it on if other devices on your Wi-Fi may change posters. |
 | **Port** | Normally 8080. Use a number from 1024 to 65535. |
+| **About LocalFlix** | The version. Tap it to read the credits and licences. |
 
 ### Change a poster
 
@@ -115,7 +116,7 @@ Tap the **Posters** tile on the Home screen. Search your movies, tap one, and pi
 
 ## Subtitles
 
-Put subtitle files next to the movie, or in a folder called `subtitle`. See [Subtitles](subtitles.md).
+Put subtitle files next to the movie, or in a folder called `subtitle`. If they are early or late, open the subtitle menu on the TV or in the web page and choose **Auto-sync to the speech** or **Adjust timing**. See [Subtitles](subtitles.md).
 
 ## Every day
 

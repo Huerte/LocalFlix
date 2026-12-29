@@ -4,6 +4,20 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+
+- **Auto-sync to the speech** in the TV and web subtitle menus, using the engine from ZPlayer. The server listens to the movie and saves a fitted copy of the subtitle, also when scenes were cut. Works with the Windows app, the phone app and the Python server.
+- **Adjust timing** in the subtitle menu: up and down arrows beside the running movie, in the TV app and the web player.
+
+### Changed
+
+- The delay is no longer in **Appearance and timing** (now **Appearance**) or on the web player's **Subtitle sync** screen; both are replaced by **Adjust timing**.
+
+### Fixed
+
+- TV app: **Start Over** begins at 0:00 again instead of continuing from the saved position.
+- TV app: the remote can reach every row of a long player menu, and focused icons stay visible.
+
 ## [3.0.0] - 2026-12-29
 
 ### Added

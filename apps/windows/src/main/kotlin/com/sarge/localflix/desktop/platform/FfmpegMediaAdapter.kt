@@ -8,7 +8,10 @@ import com.sarge.localflix.core.domain.MovieItem
 import com.sarge.localflix.core.domain.TranscoderPort
 import com.sarge.localflix.core.domain.VideoInspectorPort
 import com.sarge.localflix.core.domain.VideoTrackInfo
+import com.sarge.localflix.core.domain.Cue
 import com.sarge.localflix.core.media.FfmpegCommands
+import com.sarge.localflix.core.media.SubtitleSync
+import com.sarge.localflix.core.media.SyncResult
 import org.json.JSONObject
 import java.io.File
 import java.io.FilterInputStream
@@ -30,6 +33,17 @@ class FfmpegMediaAdapter(
 
     override val isAvailable: Boolean
         get() = ffmpegPath != null
+
+    private val zsyncPath: String? = locateBinary("zsync", customBinaryDir, minBytes = 100_000L)
+
+    override val canSyncSubtitles: Boolean
+        get() = ffmpegPath != null && zsyncPath != null
+
+    override fun syncSubtitle(movie: MovieItem, cues: List<Cue>): SyncResult? {
+        val ffmpeg = ffmpegPath ?: return null
+        val zsync = zsyncPath ?: return null
+        return SubtitleSync.run(ffmpeg, zsync, movie.localFile ?: return null, cues)
+    }
 
     override fun probe(movie: MovieItem): MediaProbe? = probeRaw(movie)?.first
 
@@ -209,7 +223,7 @@ class FfmpegMediaAdapter(
         fun buildTranscodeCommand(ffmpeg: String, moviePath: String, startSec: Double, audioTrack: Int, copyVideo: Boolean): List<String> =
             FfmpegCommands.transcode(ffmpeg, moviePath, startSec, audioTrack, copyVideo, FfmpegCommands.DESKTOP)
 
-        fun locateBinary(baseName: String, customDir: File?): String? {
+        fun locateBinary(baseName: String, customDir: File?, minBytes: Long = 5_000_000L): String? {
             val exe = if (DesktopPaths.isWindows) "$baseName.exe" else baseName
             val searchDirs = ArrayList<File>()
             if (customDir != null) searchDirs += customDir
@@ -225,7 +239,7 @@ class FfmpegMediaAdapter(
             }
             // Skip tiny stubs: a package-manager shim (Chocolatey, Scoop) is a few hundred KB that points to a folder
             // which does not exist once it was copied elsewhere. Using it would claim "ffmpeg available" and then fail.
-            return searchDirs.map { File(it, exe) }.firstOrNull { it.isFile && it.canExecute() && it.length() > 5_000_000L }?.absolutePath
+            return searchDirs.map { File(it, exe) }.firstOrNull { it.isFile && it.canExecute() && it.length() > minBytes }?.absolutePath
         }
     }
 }

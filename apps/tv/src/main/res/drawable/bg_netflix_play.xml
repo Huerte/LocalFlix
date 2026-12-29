@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main action (Play, Sync, Retry). Solid white is only ever used for the item the remote is on. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true"><shape android:shape="rectangle"><solid android:color="#FFFFFF" /><corners android:radius="8dp" /></shape></item>
+    <item><shape android:shape="rectangle"><solid android:color="#33FFFFFF" /><corners android:radius="8dp" /></shape></item>
+</selector>

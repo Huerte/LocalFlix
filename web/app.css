@@ -152,7 +152,7 @@ main{outline:none;min-height:70vh}
 
 /* ---- card rows / grid ---- */
 .row-wrap{position:relative}
-.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 4px 18px;margin:0 -4px;scrollbar-width:none}
+.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 4px;padding:6px 4px 18px;margin:0 -4px;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
 .row .card{width:clamp(140px,13vw,190px);flex:none;scroll-snap-align:start}
 .row-nav{
@@ -658,3 +658,73 @@ html.lftv .search input:focus,html.lftv .inp:focus{background:var(--surface3);bo
 
 html.lftv .pk-item{border-color:transparent;transition:transform .14s}
 html.lftv .pk-item:focus{background:var(--surface3);transform:scale(1.05);border-color:transparent}
+
+/* =====================================================================================
+   Same look as the TV app: white focus, no coloured lines, a full-width header
+   ===================================================================================== */
+:root{--ring:0 0 0 2px var(--bg),0 0 0 4px #fff;--ring-card:0 0 0 3px #fff}
+body:not(.pointer) :focus-visible{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff}
+body:not(.pointer) .card:focus-visible{box-shadow:none}
+.brand-ic{width:34px;height:34px}
+.search input:focus,.inp:focus,.pm-search:focus{border-color:#fff;box-shadow:none}
+.pbtn.on,.pbtn.on:hover{color:#fff;background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.5)}
+.sync-chip.on{background:#fff;border-color:#fff;color:#0a0c10}
+.sync-val.neg{color:#fff}
+.card-overlay-play{background:#fff}
+.card-overlay-play svg.ic{color:#0a0c10}
+.btn.primary{background:#fff;color:#0a0c10}
+.btn.primary:hover{background:#d9dce3}
+#bPlay:hover,.big-play:hover{background:#fff;border-color:#fff;color:#0a0c10}
+
+.hero{margin:0 calc(-1 * var(--pad));border-radius:0;background:none;min-height:clamp(280px,38vw,440px)}
+html:not(.lftv) .hero-bg{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.hero-shade{background:linear-gradient(90deg,var(--bg) 0%,rgba(10,12,16,.6) 45%,transparent 80%),linear-gradient(0deg,var(--bg),transparent 40%)}
+.hero-in{padding:32px var(--pad) 8px}
+.eyebrow{color:#c8cdd8}
+
+/* library header */
+.ph1{justify-content:flex-start;margin-top:20px}
+.ph1 .toolbar{margin:0 0 0 auto}
+.count{font-size:1rem;margin-left:6px}
+.scrim:has(.modal.side){justify-content:flex-end;padding:0}
+.modal.side{width:min(340px,86vw);height:100%;max-height:none;border-radius:0;border-width:0 0 0 1px;padding:20px 12px}
+.modal.side h2{font-size:1.3rem;padding:0 10px}
+.modal.side h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:18px 10px 6px}
+.fp-i{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:8px;text-align:left;font-weight:600;white-space:pre}
+.fp-i .ck{width:20px;flex:none}
+.fp-i .ck svg.ic{width:18px;height:18px}
+.fp-i:hover,.fp-i:focus-visible{background:var(--surface3)}
+html.lftv .scrim:has(.modal.side){padding:0}
+html.lftv .modal.side{max-height:100vh;padding:var(--safe-y) 16px}
+
+/* loading placeholders: solid blocks with a moving sheen. No title on a poster until it is known to have none. */
+.ph.shim,.skel{background:var(--surface3)}
+.ph.shim::after,.skel::after{background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.16) 50%,transparent 75%);animation-duration:1.4s}
+.ph.shim{overflow:hidden}
+.ph.shim .ph-t{visibility:hidden}
+.ph:has(+ img.ld) .ph-t{visibility:hidden}
+/* the TV browser gets a cheap fade in place of the sheen */
+html.lftv .ph.shim,html.lftv .skel{animation:breathe 1.3s ease-in-out infinite alternate}
+@keyframes breathe{to{background-color:var(--surface4)}}
+.sk-hero{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;height:clamp(220px,30vw,360px)}
+.sk-hero i,.sk-row>i{display:block;height:14px;border-radius:4px;background:var(--surface2)}
+.sk-hero i:nth-child(1){height:38px;width:min(380px,70%)}
+.sk-hero i:nth-child(2){width:min(240px,50%)}
+.sk-hero i:nth-child(3){width:min(460px,85%)}
+.sk-row{margin-top:36px}
+.sk-row>i{width:160px;margin-bottom:16px}
+.sk-row>div{display:flex;gap:14px;overflow:hidden}
+.sk-row .skel{width:clamp(140px,13vw,190px);flex:none}
+
+/* phones: every player button stays on screen */
+@media (max-width:520px){
+  .p-row{flex-wrap:wrap}
+  .p-row .time{order:-1;flex-basis:100%;margin:0 0 6px}
+  .p-row #bMute{display:none}
+  .p-cluster{background:none;border:0;padding:0;margin:0}
+  .p-cluster .pbtn{min-width:40px}
+  #bPlay{width:48px;height:48px;margin:0}
+  .p-row>.pbtn,.p-row>.pbtn.pill{min-width:40px;width:40px;padding:0}
+  .pmenu{right:8px;bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+  .player:not(.hide-ui) .cues{bottom:calc(var(--cue-bottom,8%) + 128px)}
+}

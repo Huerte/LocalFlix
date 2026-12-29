@@ -1,5 +1,6 @@
 package com.sarge.localflix
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** One subtitle track. [url] is an absolute WebVTT address on the LocalFlix server. */
@@ -29,6 +30,34 @@ data class PlayRequest(
     val height: Int = 0,
     val askResume: Boolean = false  // true = the user did not choose a start time: offer "Resume / Start over"
 ) {
+    fun toJsonString(): String {
+        val subsArr = JSONArray()
+        for (s in subtitles) {
+            subsArr.put(JSONObject().put("label", s.label).put("lang", s.lang).put("url", s.url))
+        }
+        val audioArr = JSONArray()
+        for (a in audio) {
+            audioArr.put(JSONObject().put("n", a.n).put("label", a.label).put("codec", a.codec).put("ch", a.channels))
+        }
+        return JSONObject()
+            .put("id", id)
+            .put("title", title)
+            .put("streamUrl", streamUrl)
+            .put("transcodeUrl", transcodeUrl)
+            .put("startSeconds", startSeconds)
+            .put("duration", durationSeconds)
+            .put("subtitles", subsArr)
+            .put("audio", audioArr)
+            .put("nextId", nextId ?: JSONObject.NULL)
+            .put("nextTitle", nextTitle ?: JSONObject.NULL)
+            .put("ffmpeg", ffmpeg)
+            .put("year", year)
+            .put("ext", ext)
+            .put("height", height)
+            .put("askResume", askResume)
+            .toString()
+    }
+
     companion object {
         fun parse(json: String): PlayRequest {
             val o = JSONObject(json)

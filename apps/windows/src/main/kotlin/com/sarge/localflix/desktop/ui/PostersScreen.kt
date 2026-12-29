@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -150,7 +149,6 @@ private fun PosterTile(movie: MovieSummaryUi, url: String, selected: Boolean, on
     Column(
         Modifier
             .hoverable(interaction)
-            .focusable(interactionSource = interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interaction, indication = null, role = Role.Button, onClickLabel = "Change poster of ${movie.title}", onClick = onClick),
     ) {
@@ -162,7 +160,7 @@ private fun PosterTile(movie: MovieSummaryUi, url: String, selected: Boolean, on
                 .aspectRatio(2f / 3f)
                 .scale(lift)
                 .focusRing(focused)
-                .then(if (selected) Modifier.border(2.dp, LfColors.Red, RoundedCornerShape(6.dp)) else Modifier),
+                .then(if (selected) Modifier.border(3.dp, LfColors.Focus, RoundedCornerShape(6.dp)) else Modifier),
         )
         Spacer(Modifier.height(8.dp))
         Text(

@@ -26,7 +26,7 @@
         android:theme="@style/Theme.LocalFlix"
         android:usesCleartextTraffic="true">
 
-        <!-- The whole UI: WebView with the LocalFlix web page + native connect screen -->
+        <!-- The whole UI: native Home, Browse, Search and connect screens -->
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode|smallestScreenSize"

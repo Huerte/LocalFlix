@@ -90,7 +90,8 @@
                 android:nextFocusDown="@+id/seekBar"
                 android:padding="13dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_back" />
+                android:src="@drawable/ic_back"
+                android:tint="@color/focus_ink" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -219,7 +220,8 @@
                         android:nextFocusUp="@id/seekBar"
                         android:padding="12dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_b10" />
+                        android:src="@drawable/ic_b10"
+                        android:tint="@color/focus_ink" />
 
                     <ImageButton
                         android:id="@+id/bPlay"
@@ -232,7 +234,8 @@
                         android:nextFocusUp="@id/seekBar"
                         android:padding="16dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_pause" />
+                        android:src="@drawable/ic_pause"
+                        android:tint="@color/focus_ink" />
 
                     <ImageButton
                         android:id="@+id/bFwd10"
@@ -243,7 +246,8 @@
                         android:nextFocusUp="@id/seekBar"
                         android:padding="12dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_f10" />
+                        android:src="@drawable/ic_f10"
+                        android:tint="@color/focus_ink" />
                 </LinearLayout>
 
                 <TextView
@@ -264,14 +268,15 @@
                     style="@style/PlayerPill"
                     android:drawableStart="@drawable/ic_cc"
                     android:nextFocusUp="@id/seekBar"
-                    android:text="Subtitles" />
+                    android:text="CC" />
 
                 <Button
                     android:id="@+id/bAudio"
                     style="@style/PlayerPill"
                     android:drawableStart="@drawable/ic_audio"
                     android:nextFocusUp="@id/seekBar"
-                    android:text="Audio" />
+                    android:text="Audio"
+                    android:visibility="gone" />
 
                 <Button
                     android:id="@+id/bAspect"
@@ -289,7 +294,8 @@
                     android:nextFocusUp="@id/seekBar"
                     android:padding="13dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_sliders" />
+                    android:src="@drawable/ic_sliders"
+                    android:tint="@color/focus_ink" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

@@ -1,6 +1,20 @@
 # Android TV app
 
-The LocalFlix TV app shows the same LocalFlix page as the browser. It plays movies with a better player, so it opens more kinds of files than a TV browser. You control it only with the remote (arrow keys, OK, Back). No mouse pointer appears.
+The LocalFlix TV app is a native Android TV app with a Netflix-style layout. It plays movies with a better player, so it opens more kinds of files than a TV browser. You control it only with the remote (arrow keys, OK, Back). No mouse pointer appears.
+
+**Screens**
+
+- **Home**: the top of the screen describes whichever poster you are on. Under it are **Top Picks for You**, Continue Watching, Because You Watched, Recently Added and one row per genre.
+- **Library**: every movie. Press **Filters** to sort and to combine genre, year, format, watch status and subtitles; **Clear filters** resets them.
+- **Search**: an on-screen keyboard on the left with live results on the right. Press OK on the search box to use the TV's own keyboard or voice.
+- **Title page**: Play or Resume, Start Over, **Get CC** and More Like This.
+
+**Get CC (online subtitles):** on a title page or in the player (CC, then Search online) the app searches OpenSubtitles and SubSource, downloads the file, and saves it on the server so it is there next time. Add your keys to `local.properties` before building:
+
+```
+opensubtitles.key=YOUR_KEY
+subsource.key=YOUR_KEY
+```
 
 This guide is for **Android TV** and **Google TV**. Many Sony, TCL, Hisense, Philips and Xiaomi TVs use one of these, and so do the Chromecast with Google TV and the Nvidia Shield. Samsung and LG TVs do **not**. For those, use the TV browser. If you are not sure, look for the Google Play Store on your TV.
 
@@ -171,7 +185,7 @@ Choose the LocalFlix logo or the **Home** tab: the app looks for new movies, so 
 | OK | Open the movie or button | Controls hidden: pause or play. Controls shown: press the chosen button. |
 | Back | Close the search list, a window or a screen. On the Home screen it closes the app. | Closes the Subtitles or Audio list, then hides the controls, then closes the player. |
 | Menu | Change the server address | |
-| Media keys | | Play, Pause, Play/Pause, Rewind, Fast-forward, Next, Previous, Stop |
+| Media keys | Play on a poster starts it at once | Play, Pause, Play/Pause, Rewind, Fast-forward, Next, Previous, Stop |
 
 In the player, the **Subtitles** and **Audio** buttons open a list. Subtitles stay off until you choose one. The app remembers your choice. See [Subtitles](subtitles.md) for size, position and delay.
 

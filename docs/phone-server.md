@@ -69,7 +69,7 @@ To stop sharing, tap **Stop sharing**, or tap **Stop** in the notification.
 
 Phones like to stop apps. Do these once, so sharing does not stop in the middle of a movie.
 
-1. Tap **Keep running with the screen off**. Android asks to let LocalFlix **ignore battery optimization**. Tap **Allow**. The row then says **Allowed**.
+1. Tap **Run with the screen off**. Android asks to let LocalFlix **ignore battery optimization**. Tap **Allow**. The row then says **Allowed**.
 2. Keep the phone plugged in.
 3. On some brands (Xiaomi, Realme, Oppo, Vivo, Huawei, Samsung), also open phone **Settings**, **Apps**, **LocalFlix**, **Battery**, and choose **Unrestricted** (or **No restrictions**). Also allow **Auto-start** if the phone has that switch.
 
@@ -148,7 +148,7 @@ The phone is not on a Wi-Fi network. Join one, or turn on the hotspot. See [Use 
 
 ### It works for a few minutes, then stops
 
-Android stopped the app to save battery. Do Step 4 again: **Keep running with the screen off**, **Unrestricted** battery for LocalFlix, and keep the phone plugged in.
+Android stopped the app to save battery. Do Step 4 again: **Run with the screen off**, **Unrestricted** battery for LocalFlix, and keep the phone plugged in.
 
 ### The phone becomes hot, or the movies stop and start
 

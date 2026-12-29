@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -98,7 +97,6 @@ fun LfButton(
             .background(if (enabled) bg else LfColors.Raised.copy(alpha = 0.5f))
             .then(if (style == LfButtonStyle.Secondary || style == LfButtonStyle.Danger) Modifier.border(1.dp, LfColors.Line, Corner) else Modifier)
             .hoverable(interaction, enabled)
-            .focusable(enabled, interaction)
             .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (style == LfButtonStyle.Quiet) 10.dp else 16.dp),
@@ -126,7 +124,6 @@ fun LfIconButton(icon: ImageVector, label: String, onClick: () -> Unit, tint: Co
             .clip(Corner)
             .background(if (hovered && enabled) LfColors.Hover else Color.Transparent)
             .hoverable(interaction, enabled)
-            .focusable(enabled, interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -153,7 +150,6 @@ fun LfToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: String
             .background(track)
             .then(if (checked) Modifier else Modifier.border(1.dp, if (hovered) LfColors.Text else LfColors.Dim, shape))
             .hoverable(interaction)
-            .focusable(interactionSource = interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(interaction, indication = null, role = Role.Switch, onClickLabel = label) { onCheckedChange(!checked) },
     ) {
@@ -167,7 +163,7 @@ fun LfToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: String
     }
 }
 
-/** A one-line text field. The bottom edge turns red while you type in it, like Windows fields. */
+/** A one-line text field. Its outline turns light while you type in it. */
 @Composable
 fun LfTextField(
     value: String,
@@ -194,12 +190,8 @@ fun LfTextField(
             .height(34.dp)
             .clip(Corner)
             .background(if (focused) LfColors.Panel else if (hovered) LfColors.Hover else LfColors.Raised)
-            .border(1.dp, LfColors.Line, Corner)
-            .hoverable(interaction)
-            .drawBehind {
-                val w = if (focused) 2.dp.toPx() else 1.dp.toPx()
-                drawLine(if (focused) LfColors.Red else LfColors.Faint, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
-            },
+            .border(1.dp, if (focused) LfColors.Text else LfColors.Line, Corner)
+            .hoverable(interaction),
         decorationBox = { inner ->
             Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (leading != null) {
@@ -221,10 +213,10 @@ fun Hairline(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(LfColors.Line))
 }
 
-/** Small capital letters above a group: LIBRARY, POSTERS, THIS PC. */
+/** The quiet heading above a group. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier = modifier, color = LfColors.Faint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
+    Text(text, modifier = modifier, color = LfColors.Dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
 /** A white outline drawn just outside the control while you move through the app with the keyboard (Tab). Never after a mouse click. */

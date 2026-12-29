@@ -1,5 +1,6 @@
 package com.sarge.localflix.desktop.ui
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Typography
@@ -30,7 +31,8 @@ import java.io.File
  * The look of the Windows app, in one place.
  *
  * Rules the screens follow (keep them when adding UI):
- * - Red is for the one main action on a screen and for "you are here". Nothing else is red.
+ * - Red is for the one main action on a screen and for switches that are on. "You are here" is a soft grey pill.
+ * - No coloured underlines or side bars on tabs, fields, notices or focused items. Focus is a white outline.
  * - No boxes around every group. Separate things with space and thin lines (Hairline).
  * - Text does the work. Icons only where a word would be worse (close, previous, next).
  * - Corners: 6 dp for buttons, fields and posters; 8 dp for panels.
@@ -40,6 +42,7 @@ object LfColors {
     val Panel = Color(0xFF111319)
     val Raised = Color(0xFF181B23)
     val Hover = Color(0xFF1F232D)
+    val Skeleton = Color(0xFF2C323D)
     val Line = Color(0xFF22262F)
     val Text = Color(0xFFECEEF3)
     val Dim = Color(0xFF8C94A6)
@@ -102,7 +105,8 @@ fun LocalFlixTheme(content: @Composable () -> Unit) {
         onSurface = LfColors.Text,
     )
     val typography = Typography(defaultFontFamily = LfType.family).let {
-        it.copy(body1 = it.body1.merge(TextStyle(fontFamily = LfType.family, color = LfColors.Text)))
+        // Material gives body text a fixed 24 sp line and wide letters. Small labels then sit low in buttons and beside icons.
+        it.copy(body1 = TextStyle(fontFamily = LfType.family, color = LfColors.Text, fontSize = 14.sp))
     }
     MaterialTheme(colors = colors, typography = typography) {
         Surface(

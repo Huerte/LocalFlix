@@ -157,7 +157,7 @@ http://192.168.43.1:8080
 ## Keep it working while you watch
 
 - Keep the server device **plugged in**. The hotspot and the server both use a lot of battery.
-- On the phone, set battery use for **LocalFlix** to **Unrestricted**, and tap **Keep running with the screen off**. See [Step 4 of the phone guide](phone-server.md#step-4-keep-the-phone-running).
+- On the phone, set battery use for **LocalFlix** to **Unrestricted**, and tap **Run with the screen off**. See [Step 4 of the phone guide](phone-server.md#step-4-keep-the-phone-running).
 - Turn off **auto hotspot off** (Step 1). If the hotspot switches off, the TV loses LocalFlix.
 - Keep the phone cool. A phone that is a hotspot **and** a server gets hot. Take off the case. Do not put it in the sun.
 - Do not turn off the phone Wi-Fi or hotspot while you watch.

@@ -372,6 +372,67 @@
         </ScrollView>
     </LinearLayout>
 
+    <!-- Subtitle timing: nothing but + / value / - at the side, so the movie stays in view -->
+    <LinearLayout
+        android:id="@+id/syncPanel"
+        android:layout_width="150dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="32dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/syncPlus"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/bg_sync_btn"
+            android:contentDescription="Subtitles later"
+            android:scaleType="center"
+            android:src="@drawable/ic_chev_up"
+            app:tint="@color/sync_btn_ink" />
+        <TextView
+            android:id="@+id/syncValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#000000"
+            android:shadowRadius="8"
+            android:textColor="@color/white"
+            android:textSize="28sp"
+            android:layout_marginTop="10dp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/syncState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#000000"
+            android:shadowRadius="8"
+            android:textColor="#CCFFFFFF"
+            android:textSize="13sp"
+            android:layout_marginBottom="10dp" />
+        <ImageView
+            android:id="@+id/syncMinus"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/bg_sync_btn"
+            android:contentDescription="Subtitles sooner"
+            android:scaleType="center"
+            android:src="@drawable/ic_chev_down"
+            app:tint="@color/sync_btn_ink" />
+        <TextView
+            android:id="@+id/syncHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#000000"
+            android:shadowRadius="8"
+            android:textColor="#99FFFFFF"
+            android:textSize="12sp"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:text="Up / Down to adjust\nOK when done" />
+    </LinearLayout>
+
     <!-- Next-episode prompt and error messages -->
     <LinearLayout
         android:id="@+id/dialogPanel"

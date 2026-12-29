@@ -21,6 +21,23 @@ object Http {
         }
     }
 
+    /** An empty POST. A failure carries the server's own words. */
+    fun postText(url: String, connectMs: Int = 4000, readMs: Int = 4000): String {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = connectMs
+        c.readTimeout = readMs
+        c.requestMethod = "POST"
+        c.doOutput = true
+        try {
+            c.outputStream.close()
+            if (c.responseCode in 200..299) return c.inputStream.bufferedReader().use { it.readText() }
+            val why = runCatching { org.json.JSONObject(c.errorStream.bufferedReader().readText()).getString("error") }.getOrNull()
+            throw IOException(if (c.responseCode == 404) "This server can't sync subtitles." else why ?: "HTTP ${c.responseCode}")
+        } finally {
+            c.disconnect()
+        }
+    }
+
     /**
      * Turns what the user typed into "http://host:port".
      *   "192.168.1.10"          -> "http://192.168.1.10:8080"

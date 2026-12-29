@@ -7,6 +7,8 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 ## [3.0.0] - 2026-12-29
 
 ### Added
+- **Auto-sync to the speech** in the TV and web subtitle menus, using the engine from ZPlayer. The server listens to the movie and saves a fitted copy of the subtitle, also when scenes were cut. Works with the Windows app, the phone app and the Python server.
+- **Adjust timing** in the subtitle menu: up and down arrows beside the running movie, in the TV app and the web player.
 - **Find posters for all movies** button in the Posters screen of the Windows and phone apps. It uses the closest online match; posters you chose yourself are kept unless you ask to replace them
 - Credits for every third-party service and library: `NOTICE.md`, the README and the About sections
 - Online subtitle search and download in the web page, the same as in the TV app: **Search online** in the player and **Get CC** on a movie's page. Works with the Windows app, the phone app and the Python server (the Python server needs your own keys, or `OPENSUBTITLES_KEY` / `SUBSOURCE_KEY`)
@@ -15,11 +17,14 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - Web player: Library page with a single Filters panel
 
 ### Changed
+- The delay is no longer in **Appearance and timing** (now **Appearance**) or on the web player's **Subtitle sync** screen; both are replaced by **Adjust timing**.
 - TV app redesigned: home, library, details and player screens. Solid white marks only the item the remote is on
 - Web, Windows and phone screens aligned and centred, without focus underlines or side bars
 - Smoother browsing on low-end TVs
 
 ### Fixed
+- TV app: **Start Over** begins at 0:00 again instead of continuing from the saved position.
+- TV app: the remote can reach every row of a long player menu, and focused icons stay visible.
 - Poster and subtitle search ignore tags such as "Tagalog" or "Dubbed" at the end of a movie name
 - Web player: Enter on a button opens its menu, arrow keys seek 10 seconds, subtitles return after turning them off and on, buttons fit on phone screens
 - Phone app: posters appear by themselves when they are ready

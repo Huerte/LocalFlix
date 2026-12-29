@@ -190,7 +190,7 @@ Choose the LocalFlix logo or the **Home** tab: the app looks for new movies, so 
 | Menu | Change the server address | |
 | Media keys | Play on a poster starts it at once | Play, Pause, Play/Pause, Rewind, Fast-forward, Next, Previous, Stop |
 
-In the player, the **Subtitles** and **Audio** buttons open a list. Subtitles stay off until you choose one. The app remembers your choice. See [Subtitles](subtitles.md) for size, position and delay.
+In the player, the **Subtitles** and **Audio** buttons open a list. Subtitles stay off until you choose one. The app remembers your choice. See [Subtitles](subtitles.md) for size and position, and for fixing subtitles that are early or late.
 
 **Movies that the TV cannot play** (for example some AVI files, a damaged file, or sound the TV cannot decode): the Windows app and the phone app include ffmpeg, so the TV app fixes this by itself, one step at a time. It always tries the movie as it is first. If that fails, it shows **Fixing this video for the TV...** (the server only repacks the file and converts the sound, which is light). If that is not enough, it shows **Converting for this TV...** (the whole picture is converted, which is heavy, and a phone limits it to 720p). A damaged spot in the middle is skipped. Jumping forward or back takes a moment in a fixed or converted movie, because it starts again.
 

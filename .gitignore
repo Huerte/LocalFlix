@@ -58,3 +58,4 @@ Thumbs.db
 
 # Downloaded build inputs (ffmpeg for Android)
 .cache/
+native/target/

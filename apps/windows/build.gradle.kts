@@ -26,7 +26,17 @@ val copyWebUi = tasks.register<Copy>("copyWebUi") {
     into(generatedWebUiDir.map { it.dir("static") })
 }
 
+// The Rust code in the native folder, which fits subtitles to the speech in a movie.
+val buildZsync = tasks.register<Exec>("buildZsync") {
+    val source = rootProject.file("native")
+    inputs.files(fileTree(source) { include("Cargo.*", "src/**") })
+    outputs.file(File(source, "target/release/zsync.exe"))
+    workingDir = source
+    commandLine("cargo", "build", "--release", "--locked")
+}
+
 val stageBundledFfmpeg = tasks.register("stageBundledFfmpeg") {
+    dependsOn(buildZsync)
     val outDir = appResourcesRoot.map { it.dir("windows") }
     outputs.dir(outDir)
     doLast {
@@ -37,6 +47,8 @@ val stageBundledFfmpeg = tasks.register("stageBundledFfmpeg") {
             File("C:/ffmpeg"),
             File("C:/ffmpeg/bin"),
         ) + (System.getenv("PATH")?.split(File.pathSeparatorChar)?.map(::File) ?: emptyList())
+
+        rootProject.file("native/target/release/zsync.exe").copyTo(File(dest, "zsync.exe"), overwrite = true)
 
         for (exe in listOf("ffmpeg.exe", "ffprobe.exe")) {
             // A real ffmpeg is over 20 MB. Anything small is a package-manager shim (Chocolatey, Scoop) that only points
@@ -70,6 +82,7 @@ val installerLicense = tasks.register("prepareInstallerLicense") {
               - FFmpeg (https://ffmpeg.org), used to convert movies your TV cannot play. FFmpeg is licensed under the GPL / LGPL.
               - Java runtime (OpenJDK), GPL v2 with the Classpath Exception.
               - NanoHTTPD (BSD), JmDNS (Apache 2.0), JNA (Apache 2.0) and JetBrains Compose (Apache 2.0).
+              - Subtitle auto-sync from ZPlayer (GPL-3.0) with earshot speech detection (MIT or Apache 2.0).
               - Subtitles from OpenSubtitles.com and SubSource.net.
               - Poster data from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
 

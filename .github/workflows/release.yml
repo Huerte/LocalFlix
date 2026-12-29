@@ -113,6 +113,9 @@ jobs:
             echo "No signing secrets: building with the debug key."
           fi
 
+      - name: Rust for the subtitle sync
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
+
       - name: Build the app
         env:
           OPENSUBTITLES_KEY: ${{ secrets.OPENSUBTITLES_KEY }}

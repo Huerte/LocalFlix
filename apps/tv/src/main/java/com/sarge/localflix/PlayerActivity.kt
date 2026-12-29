@@ -157,13 +157,9 @@ class PlayerActivity : FragmentActivity() {
             v.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(this, R.animator.focus_scale)
 
         resumeMs = (req.startSeconds * 1000).toLong()
-        // If Android killed the activity during a background session (process death), req.startSeconds
-        // is the original requested position, not where the user stopped. Read ResumeStore and prefer
-        // the stored position when it is meaningfully further ahead (>5 s) than the original request.
-        val stored = ResumeStore.load(this, req.id)
-        if (stored != null && stored > resumeMs / 1000.0 + 5.0) {
-            resumeMs = (stored * 1000).toLong()
-        }
+        // Only when Android recreates the player (it killed it in the background) is req.startSeconds out of date:
+        // then continue where the user stopped. On a normal opening the request wins, so "Start Over" (0) stays 0.
+        if (savedInstanceState != null) ResumeStore.load(this, req.id)?.let { resumeMs = (it * 1000).toLong() }
         lastPosMs = resumeMs
         // Subtitles start OFF unless the user turned them on before (then the same track, or the first one).
         if (prefs.getBoolean(KEY_SUBS_ON, false) && subs.isNotEmpty()) {
@@ -202,6 +198,8 @@ class PlayerActivity : FragmentActivity() {
         b.bSubs.setOnClickListener { openSubtitleMenu() }
         b.bAudio.setOnClickListener { openAudioMenu() }
         b.bAspect.setOnClickListener { cycleAspect() }
+        // The pills turn white under the remote, so their icons have to turn dark with the text.
+        listOf(b.bSubs, b.bAudio, b.bAspect).forEach { it.useFocusInk() }
         b.bSet.setOnClickListener { openSettingsMenu() }
         b.btnBack.setOnClickListener { finishWithResult(null) }
     }
@@ -222,6 +220,7 @@ class PlayerActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (!::req.isInitialized) return
+        closeSync()
         stopHold()
         reconnectJob?.cancel()
         captureState()
@@ -366,7 +365,7 @@ class PlayerActivity : FragmentActivity() {
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             updatePlayButton()
-            if (!playWhenReady) { saveBrief(); if (!menuOn && !dialogOn) showControls(if (currentFocus == null) b.bPlay else null) }   // paused: keep controls up
+            if (!playWhenReady) { saveBrief(); if (!menuOn && !dialogOn && !syncOn) showControls(if (currentFocus == null) b.bPlay else null) }   // paused: keep controls up
             else scheduleHide()
         }
 
@@ -553,6 +552,7 @@ class PlayerActivity : FragmentActivity() {
         captureState()              // remember the movie time and whether it was playing
         persistResume()
         releasePlayer()
+        closeSync()
         reconnecting = true
         reconnectSince = SystemClock.elapsedRealtime()
         hideDialog()
@@ -835,13 +835,51 @@ class PlayerActivity : FragmentActivity() {
         val items = ArrayList<MenuEntry>()
         items.add(MenuEntry("Off", subChoice < 0) { selectSubtitle(-1) })
         subs.forEachIndexed { i, s -> items.add(MenuEntry(s.label, subChoice == i) { selectSubtitle(i) }) }
+        // Always listed, with the reason when it can't be used yet.
+        val file = subs.getOrNull(subChoice)?.url?.takeIf { "/api/subtitle/" in it }
+        val why = when { subChoice < 0 -> "Choose a subtitle first"; file == null -> "For subtitle files on the server"; else -> "" }
+        items.add(MenuEntry("Timing", false, header = true) {})
+        val off = if (subChoice < 0) "Choose a subtitle first" else offsetText(subOffsetMs)
+        items.add(MenuEntry("Adjust timing", false, keep = true, tail = subChoice >= 0, sub = off) { if (subChoice >= 0) openSync() else showMsg(off) })
+        items.add(MenuEntry("Auto-sync to the speech", false, keep = why.isNotEmpty(),
+            sub = why.ifEmpty { if (syncing) "Listening to the movie..." else "Also works when scenes were cut" }) { file?.let { autoSync(it) } ?: showMsg(why) })
         items.add(MenuEntry("Add subtitles", false, header = true) {})
         items.add(MenuEntry("Search online (OpenSubtitles)", false, tail = true) { openOnlineSubtitleSearch() })
         items.add(MenuEntry("Server subtitle folder", false, keep = true, tail = true) { openSubtitleBrowser() })
         items.add(MenuEntry("Customize", false, header = true) {})
-        items.add(MenuEntry("Appearance and timing", false, keep = true, tail = true,
-            sub = "Size $subSizePct%  ·  Delay " + offsetText(subOffsetMs)) { openAppearanceMenu() })
+        items.add(MenuEntry("Appearance", false, keep = true, tail = true,
+            sub = "Size $subSizePct%  ·  Position $subPosPct%") { openAppearanceMenu() })
         openMenu("Subtitles", items, b.bSubs)
+    }
+
+    private var syncing = false
+
+    /** The server listens to the whole movie and saves a fitted copy of the subtitle. Playback goes on meanwhile. */
+    private fun autoSync(url: String) {
+        if (syncing) return
+        syncing = true
+        showMsg("Listening to the movie. This takes a minute or two.")
+        val sid = url.substringAfterLast('/').removeSuffix(".vtt")
+        val target = serverBase() + "/api/subtitle-sync/" + req.id + "/" + sid
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { JSONObject(Http.postText(target, readMs = 20 * 60_000)) } }
+            syncing = false
+            val saved = result.getOrNull()
+            val tracks = saved?.optJSONArray("tracks")
+            val track = tracks?.let { all -> (0 until all.length()).map { all.getJSONObject(it) }.firstOrNull { it.optString("name") == saved.optString("saved") } }
+            if (track == null) {
+                showMsg(result.exceptionOrNull()?.message ?: "Could not sync this subtitle.")
+                return@launch
+            }
+            val fitted = SubTrack(track.optString("label"), track.optString("lang"), serverBase() + "/api/subtitle/" + track.getString("id") + ".vtt")
+            var i = subs.indexOfFirst { it.url == fitted.url }
+            if (i < 0) { subs.add(fitted); i = subs.lastIndex }
+            applyOffset(0L)
+            commitOffset()
+            cuesFor = -2
+            selectSubtitle(i)
+            showMsg("Subtitle synced")
+        }
     }
 
     private fun openOnlineSubtitleSearch() {
@@ -890,6 +928,67 @@ class PlayerActivity : FragmentActivity() {
 
     private val holdables = HashMap<View, HoldKey>()   // focusable + / - buttons of the open panel
     private var holdDir = 0
+    // ── subtitle timing: + / value / - over the running movie ─────────────────
+
+    private var syncOn = false
+
+    private fun openSync() {
+        closeMenu()
+        hideControls()
+        loadCuesIfNeeded(true)          // fetch the lines now so the first step shows up at once
+        syncOn = true
+        onOffsetUi = ::showOffset
+        showOffset()
+        b.syncPlus.setOnClickListener { delayHold.step(1); delayHold.end() }      // touch / mouse
+        b.syncMinus.setOnClickListener { delayHold.step(-1); delayHold.end() }
+        b.syncPanel.alpha = 0f
+        b.syncPanel.translationX = dp(24).toFloat()
+        b.syncPanel.visibility = View.VISIBLE
+        b.syncPanel.animate().alpha(1f).translationX(0f).setDuration(160).start()
+    }
+
+    private fun showOffset() {
+        b.syncValue.text = offsetText(subOffsetMs)
+        b.syncState.text = when {
+            subOffsetMs >= 60_000L -> "Latest possible"
+            subOffsetMs <= -60_000L -> "Earliest possible"
+            subOffsetMs > 0 -> "Subtitles later"
+            subOffsetMs < 0 -> "Subtitles sooner"
+            else -> "No change"
+        }
+    }
+
+    private fun closeSync() {
+        if (!syncOn) return
+        stopHold()
+        commitOffset()
+        syncOn = false
+        onOffsetUi = null
+        b.syncPlus.isPressed = false
+        b.syncMinus.isPressed = false
+        b.syncPanel.animate().cancel()
+        b.syncPanel.visibility = View.GONE
+    }
+
+    /** Up / Down change the delay (hold to keep going), Left / Right still seek, OK closes. */
+    private fun syncKey(e: KeyEvent): Boolean {
+        val down = e.action == KeyEvent.ACTION_DOWN
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                val dir = if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP) 1 else -1
+                (if (dir > 0) b.syncPlus else b.syncMinus).isPressed = down
+                if (down) { if (e.repeatCount == 0) startHold(delayHold, dir) } else if (holdDir == dir) stopHold()
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT ->
+                if (down) seekBy(if (e.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -10_000L else 10_000L)
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A ->
+                // Closes on release, so the release doesn't reach the player as a pause.
+                if (!down) closeSync()
+            else -> return false
+        }
+        return true
+    }
+
     private var holdCur: Hold? = null
     private var onOffsetUi: (() -> Unit)? = null        // the open panel shows the delay: refresh it
     private var onStyleUi: (() -> Unit)? = null         // the open panel shows size / position / colour: refresh it
@@ -1000,17 +1099,14 @@ class PlayerActivity : FragmentActivity() {
 
     /** Same screen as the web player's "Appearance and timing". Everything updates in place so the focus never jumps. */
     private fun openAppearanceMenu() {
-        loadCuesIfNeeded(true)          // fetch the lines now so the first Delay step shows up at once
-        beginMenu("Appearance and timing", b.bSubs)
+        beginMenu("Appearance", b.bSubs)
         menuBackTo = { openSubtitleMenu() }
         val refresh = ArrayList<() -> Unit>()
         val all = { refresh.forEach { it() } }
         onStyleUi = all
-        onOffsetUi = all
 
         val first = addStepper("Size", sizeHold, { "$subSizePct%" }, refresh)
         addStepper("Position", posHold, { "$subPosPct%" }, refresh)
-        addStepper("Delay", delayHold, { offsetText(subOffsetMs) }, refresh)
 
         // Colour
         val swRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(6), dp(8), dp(6)) }
@@ -1049,7 +1145,7 @@ class PlayerActivity : FragmentActivity() {
         val reset = menuButton("Reset to defaults", false, withCheck = true).apply {
             setOnClickListener {
                 subSizePct = 100; subPosPct = 8; subColor = Color.WHITE; subBg = "outline"
-                saveLook(); applyOffset(0); commitOffset(); applySubtitleLook(); all()
+                saveLook(); applySubtitleLook(); all()
             }
         }
         b.menuList.addView(reset, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -1337,7 +1433,10 @@ class PlayerActivity : FragmentActivity() {
             val btn = menuButton(label, e.checked, withCheck = true).apply {
                 setOnClickListener { if (!e.keep) closeMenu(); e.onPick() }
             }
-            if (e.tail) btn.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check_blank, 0, R.drawable.ic_chev_right, 0)
+            if (e.tail) {
+                btn.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check_blank, 0, R.drawable.ic_chev_right, 0)
+                btn.useFocusInk()     // the arrow too; these rows have no red tick to keep
+            }
             b.menuList.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) })
             if (firstBtn == null) firstBtn = btn
             if (e.checked) checkedBtn = btn
@@ -1365,6 +1464,7 @@ class PlayerActivity : FragmentActivity() {
 
     private fun showDialog(title: String, text: String, aLabel: String, aAction: () -> Unit,
                            bLabel: String?, bAction: (() -> Unit)?, onCancel: () -> Unit) {
+        closeSync()
         hideControls()
         menuOn = false; b.menuPanel.visibility = View.GONE
         dialogOn = true
@@ -1395,6 +1495,7 @@ class PlayerActivity : FragmentActivity() {
 
     /** Shows the controls and (optionally) puts the focus ring on [focus]. */
     private fun showControls(focus: View?) {
+        if (syncOn) return          // adjusting the timing: keep the picture clear
         controlsOn = true
         b.controls.visibility = View.VISIBLE
         applySubtitleLook()
@@ -1528,7 +1629,9 @@ class PlayerActivity : FragmentActivity() {
             KeyEvent.KEYCODE_MEDIA_STOP -> { if (down) finishWithResult(null); return true }
         }
 
-        // Panels with + / - buttons (subtitle delay, size, position): holding OK keeps stepping until the key is released.
+        if (syncOn) return syncKey(e) || super.dispatchKeyEvent(e)
+
+        // Panels with + / - buttons (size, position): holding OK keeps stepping until the key is released.
         if (menuOn) {
             val okKey = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BUTTON_A
             val hk = currentFocus?.let { holdables[it] }
@@ -1609,6 +1712,7 @@ class PlayerActivity : FragmentActivity() {
         when {
             reconnecting -> { stopReconnect(); finishWithResult(null) }
             dialogOn -> dialogCancel?.invoke()
+            syncOn -> closeSync()
             menuOn -> { val back = menuBackTo; if (back != null) back() else closeMenu() }
             controlsOn -> hideControls()
             else -> finishWithResult(null)

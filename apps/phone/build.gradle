@@ -47,6 +47,7 @@ android {
         main {
             assets.srcDirs += "$buildDir/generated/webui"
             jniLibs.srcDirs += "$buildDir/generated/ffmpeg-jni"
+            jniLibs.srcDirs += "$buildDir/generated/zsync-jni"
         }
     }
 
@@ -106,6 +107,38 @@ tasks.register('fetchFfmpeg') {
     }
 }
 preBuild.dependsOn 'fetchFfmpeg'
+
+// ── zsync (subtitle auto-sync) ──────────────────────────────────────────────────────────────────────────────
+// The Rust code in the native folder. Needs rustup with both Android targets, and the Android NDK.
+tasks.register('buildZsync') {
+    def source = rootProject.file('native')
+    def out = file("$buildDir/generated/zsync-jni")
+    inputs.files(fileTree(source) { include('Cargo.*', 'src/**') })
+    outputs.dir out
+    doLast {
+        def sdk = android.sdkDirectory
+        def ndk = System.getenv('ANDROID_NDK_HOME') ? file(System.getenv('ANDROID_NDK_HOME'))
+                : new File(sdk, 'ndk').listFiles()?.findAll { it.isDirectory() }?.max { it.name.tokenize('.')[0].toInteger() }
+        if (ndk == null || !ndk.isDirectory()) throw new GradleException('Install the Android NDK to build the subtitle sync.')
+        def windows = System.getProperty('os.name').startsWith('Windows')
+        def bin = new File(new File(ndk, 'toolchains/llvm/prebuilt').listFiles()[0], 'bin')
+        [['arm64-v8a', 'aarch64-linux-android', 'aarch64-linux-android'],
+         ['armeabi-v7a', 'armv7-linux-androideabi', 'armv7a-linux-androideabi']].each { abi, target, clang ->
+            def env = target.toUpperCase().replace('-', '_')
+            exec {
+                workingDir source
+                environment "CARGO_TARGET_${env}_LINKER", new File(bin, "${clang}24-clang" + (windows ? '.cmd' : '')).path
+                environment "CARGO_TARGET_${env}_RUSTFLAGS", '-Clink-arg=-Wl,-z,max-page-size=16384'
+                commandLine 'cargo', 'build', '--release', '--locked', '--lib', '--target', target
+            }
+            copy {
+                from "$source/target/$target/release/libzsync.so"
+                into "$out/$abi"
+            }
+        }
+    }
+}
+preBuild.dependsOn 'buildZsync'
 
 tasks.register('copyWebUi', Copy) {
     from rootProject.file('web')

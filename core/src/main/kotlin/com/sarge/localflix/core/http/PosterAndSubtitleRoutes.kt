@@ -3,6 +3,7 @@ package com.sarge.localflix.core.http
 import com.sarge.localflix.core.domain.Cue
 import com.sarge.localflix.core.domain.ServerConfigPort
 import com.sarge.localflix.core.domain.TranscoderPort
+import com.sarge.localflix.core.media.SyncNoMatch
 import com.sarge.localflix.core.parser.Subtitles
 import com.sarge.localflix.core.parser.TitleParser
 import com.sarge.localflix.core.service.LibraryCatalog
@@ -173,6 +174,29 @@ internal class PosterAndSubtitleRoutes(
         catalog.saveUpload(mid, cleanName, bytes)
         cueCache.clear()
         return json(Response.Status.OK, JSONObject().put("tracks", HttpSerializers.tracksJson(m, catalog)))
+    }
+
+    /** POST fits one subtitle file to the speech in the movie and keeps the result beside it. */
+    fun syncSubtitle(rest: String, s: IHTTPSession): Response {
+        fun fail(status: Response.Status, why: String) = json(status, JSONObject().put("error", why))
+        if (s.method != NanoHTTPD.Method.POST) return fail(Response.Status.BAD_REQUEST, "Send a POST.")
+        val mid = rest.substringBefore('/')
+        val m = catalog.get(mid) ?: return fail(Response.Status.BAD_REQUEST, "Unknown movie.")
+        val entry = catalog.subtitle(rest.substringAfter('/')) ?: return fail(Response.Status.BAD_REQUEST, "Choose a subtitle file first.")
+        if (!transcoder.canSyncSubtitles) return fail(Response.Status.BAD_REQUEST, "This server can't sync subtitles.")
+        return try {
+            val cues = Subtitles.parse(entry.open(), entry.ext)
+            val done = transcoder.syncSubtitle(m, cues) ?: return fail(Response.Status.BAD_REQUEST, "This server can't sync subtitles.")
+            val name = entry.name.substringBeforeLast('.').removeSuffix(".synced") + ".synced.vtt"
+            catalog.saveUpload(mid, name, Subtitles.toVtt(done.cues).toByteArray())
+            cueCache.clear()
+            json(Response.Status.OK, JSONObject().put("saved", name).put("parts", done.parts).put("missing", done.missing)
+                .put("tracks", HttpSerializers.tracksJson(m, catalog)))
+        } catch (e: SyncNoMatch) {
+            fail(Response.Status.BAD_REQUEST, e.message!!)
+        } catch (e: Exception) {
+            fail(Response.Status.INTERNAL_ERROR, e.message ?: "Couldn't listen to this video's sound.")
+        }
     }
 
     fun serveSubtitle(rest: String): Response {

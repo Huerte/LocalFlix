@@ -455,63 +455,18 @@ body:not(.pointer) .card:focus-visible .poster{box-shadow:var(--ring-card)}
 .pm-search{width:calc(100% - 8px);margin:4px;height:40px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:0 12px;color:#fff;font-size:.9rem}
 .pm-search:focus{outline:none;border-color:rgba(229,9,20,.5)}
 
-/* ---- subtitle sync panel ---- */
-.sync-panel{padding:4px 6px 12px}
-.sync-display{
-  text-align:center;padding:18px 12px 14px;
-  background:rgba(255,255,255,.05);border-radius:12px;
-  margin-bottom:12px;border:1px solid rgba(255,255,255,.08);
-}
-.sync-label{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:8px}
-.sync-val{
-  font-size:2.2rem;font-weight:800;letter-spacing:-.04em;
-  font-variant-numeric:tabular-nums;line-height:1;margin-bottom:6px;
-  transition:color .15s;color:rgba(255,255,255,.9);
-}
-.sync-val.pos{color:#66e0ff}
-.sync-val.neg{color:var(--accent)}
-.sync-hint{font-size:.8rem;color:rgba(255,255,255,.45)}
-/* Preset chips row */
-.sync-presets{
-  display:flex;flex-wrap:wrap;gap:6px;
-  justify-content:center;margin-bottom:12px;
-}
-.sync-chip{
-  height:32px;padding:0 10px;border-radius:999px;
-  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
-  color:rgba(255,255,255,.8);font-size:.8rem;font-weight:600;
-  transition:background .12s,border-color .12s,color .12s;
-  font-variant-numeric:tabular-nums;
-}
-.sync-chip:hover{background:rgba(255,255,255,.16);color:#fff}
-.sync-chip.on{background:rgba(229,9,20,.25);border-color:rgba(229,9,20,.6);color:#ff9ea2}
-.sync-chip:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.6);outline:none}
-/* Fine nudge buttons */
-.sync-fine{margin-bottom:12px}
-.sync-fine-row{display:flex;gap:4px;justify-content:center}
-.sync-nb{
-  flex:1;height:40px;border-radius:9px;
-  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);
-  color:rgba(255,255,255,.85);font-size:.78rem;font-weight:700;
-  transition:background .12s,transform .08s;
-  font-variant-numeric:tabular-nums;
-}
-.sync-nb:hover{background:rgba(255,255,255,.16);transform:scale(1.04)}
-.sync-nb.lg{background:rgba(255,255,255,.12)}
-.sync-nb:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.6);outline:none}
-.sync-tip{
-  text-align:center;margin-top:8px;
-  font-size:.75rem;color:rgba(255,255,255,.35);letter-spacing:.02em;
-}
-/* Reset button */
-.sync-reset{
-  display:block;width:100%;height:40px;border-radius:9px;
-  background:transparent;border:1px solid rgba(255,71,87,.3);
-  color:rgba(255,130,130,.85);font-size:.88rem;font-weight:600;
-  transition:background .12s,border-color .12s;
-}
-.sync-reset:hover{background:rgba(255,71,87,.15);border-color:rgba(255,71,87,.6);color:#ff8a8a}
-.sync-reset:focus-visible{box-shadow:0 0 0 2px rgba(255,71,87,.5);outline:none}
+/* ---- subtitle timing: + / value / - at the side, so the movie stays in view ---- */
+.syncbar{position:absolute;right:24px;top:50%;transform:translateY(-50%);width:112px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:8;text-shadow:0 0 8px #000;touch-action:manipulation;animation:sync-in .16s ease-out}
+.syncbar[hidden]{display:none}
+.player.hide-ui:has(.syncbar:not([hidden])){cursor:auto}
+.syncbar button{width:56px;height:56px;border-radius:50%;background:rgba(20,24,33,.7);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.syncbar button:hover{background:rgba(60,64,76,.85)}
+.syncbar button:active,.syncbar button.on{background:#fff;color:#0b0d12;text-shadow:none}
+.syncbar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.syncbar button.done{width:auto;height:34px;padding:0 16px;margin-top:8px;border-radius:999px;font-size:.85rem;font-weight:700}
+.syncbar output{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}
+.syncbar small{font-size:.75rem;color:rgba(255,255,255,.8);text-align:center}
+@keyframes sync-in{from{opacity:0;transform:translate(24px,-50%)}}
 .ptoast{position:absolute;left:50%;top:80px;transform:translateX(-50%);background:rgba(18,20,28,.96);border:1px solid rgba(255,255,255,.1);padding:10px 18px;border-radius:12px;z-index:9;display:flex;gap:14px;align-items:center;max-width:92vw;font-size:.88rem}
 .ptoast button{color:var(--accent);font-weight:700;padding:4px 8px;border-radius:6px;transition:background .12s}
 .ptoast button:hover{background:rgba(229,9,20,.15)}
@@ -668,8 +623,6 @@ body:not(.pointer) .card:focus-visible{box-shadow:none}
 .brand-ic{width:34px;height:34px}
 .search input:focus,.inp:focus,.pm-search:focus{border-color:#fff;box-shadow:none}
 .pbtn.on,.pbtn.on:hover{color:#fff;background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.5)}
-.sync-chip.on{background:#fff;border-color:#fff;color:#0a0c10}
-.sync-val.neg{color:#fff}
 .card-overlay-play{background:#fff}
 .card-overlay-play svg.ic{color:#0a0c10}
 .btn.primary{background:#fff;color:#0a0c10}

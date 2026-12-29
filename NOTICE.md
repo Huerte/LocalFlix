@@ -18,6 +18,9 @@ Each has its own terms. They are only contacted from your server or TV, for the 
 | What | Where | Licence |
 |---|---|---|
 | [FFmpeg](https://ffmpeg.org) | Windows and phone apps, Python server (converting videos) | GPL / LGPL |
+| [ZPlayer](https://github.com/Huerte/ZPlayer) subtitle sync engine | Windows and phone apps, Python server | GPL-3.0-or-later |
+| [earshot](https://crates.io/crates/earshot) (speech detection) | Windows and phone apps, Python server | MIT or Apache 2.0 |
+| [jni](https://crates.io/crates/jni) (Rust) | Phone app | MIT or Apache 2.0 |
 | OpenJDK Java runtime | Windows app | GPL v2 with the Classpath Exception |
 | Kotlin, kotlinx.coroutines | All apps | Apache 2.0 |
 | JetBrains Compose | Windows app | Apache 2.0 |

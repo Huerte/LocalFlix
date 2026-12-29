@@ -1,5 +1,6 @@
 package com.sarge.localflix.core.domain
 
+import com.sarge.localflix.core.media.SyncResult
 import java.io.Closeable
 import java.io.File
 import java.io.InputStream
@@ -51,6 +52,10 @@ interface TranscoderPort {
     fun probe(movie: MovieItem): MediaProbe?
     fun openTranscodeStream(movie: MovieItem, startSec: Double, audioTrack: Int, copyVideo: Boolean): InputStream?
     fun extractEmbeddedSubSrt(movie: MovieItem, subIndex: Int): ByteArray?
+    val canSyncSubtitles: Boolean get() = false
+
+    /** Listens to the whole movie, so it takes a while. Null when this server can't. */
+    fun syncSubtitle(movie: MovieItem, cues: List<Cue>): SyncResult? = null
 }
 
 object NoOpTranscoder : TranscoderPort {

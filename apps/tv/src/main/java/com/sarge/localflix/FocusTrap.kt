@@ -1,7 +1,9 @@
 package com.sarge.localflix
 
+import android.view.FocusFinder
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 
 /**
@@ -64,7 +66,10 @@ object FocusTrap {
                 (d == View.FOCUS_RIGHT && focus.selectionEnd < len)) return false
         }
 
-        val next = focus.focusSearch(d)
-        return next == null || !inside(next, panel)
+        // Look inside the panel only. A search of the whole window prefers a button behind the panel over a row that
+        // is scrolled out of sight, and the rows further down could then never be reached.
+        val next = FocusFinder.getInstance().findNextFocus(panel as? ViewGroup ?: return false, focus, d)
+        if (next != null && e.action == KeyEvent.ACTION_DOWN) next.requestFocus(d)
+        return true
     }
 }

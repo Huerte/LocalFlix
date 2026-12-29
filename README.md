@@ -33,7 +33,7 @@ LocalFlix plays the movies you already have. One device (a Windows PC or an Andr
 
 ## Watch on the TV
 
-A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Movies your TV cannot play are converted on the fly.
+A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Subtitles out of step are fixed from the remote: let the server sync them to the speech, or nudge them with up and down while you watch. Movies your TV cannot play are converted on the fly.
 
 ## Use a phone as the server
 
@@ -45,7 +45,9 @@ Posters come from the movie file or a frame of it. If one is wrong, choose anoth
 
 ## Subtitles
 
-Put an `.srt` or `.vtt` file next to the movie, or upload one from any device. Size, colour and position can be changed while you watch.
+Put an `.srt` or `.vtt` file next to the movie, upload one from any device, or search for one online. Size, colour and position can be changed while you watch.
+
+Subtitles early or late? **Auto-sync to the speech** lets the server listen to the movie and fit them, or **Adjust timing** moves them by hand with up and down while the movie stays in view. See [Subtitles](docs/subtitles.md).
 
 ## How to install
 
@@ -96,6 +98,7 @@ Thanks to these services and projects:
 - **Subtitles:** [OpenSubtitles.com](https://www.opensubtitles.com) and [SubSource.net](https://subsource.net)
 - **Posters and movie details:** [TMDB](https://www.themoviedb.org) and IMDb search suggestions. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - **Video conversion:** [FFmpeg](https://ffmpeg.org)
+- **Subtitle auto-sync:** the engine from [ZPlayer](https://github.com/Huerte/ZPlayer), with [earshot](https://crates.io/crates/earshot) speech detection
 
 Every library used, with its licence, is listed in [NOTICE.md](NOTICE.md).
 

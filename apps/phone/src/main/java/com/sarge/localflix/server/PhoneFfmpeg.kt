@@ -1,6 +1,8 @@
 package com.sarge.localflix.server
 
 import android.content.Context
+import com.sarge.localflix.core.domain.Cue
+import com.sarge.localflix.core.domain.MovieItem
 import com.sarge.localflix.core.domain.NoOpTranscoder
 import com.sarge.localflix.core.domain.TranscoderPort
 import com.sarge.localflix.core.media.FfmpegCommands
@@ -23,16 +25,22 @@ object PhoneFfmpeg {
         val dir = File(context.applicationInfo.nativeLibraryDir ?: return NoOpTranscoder)
         val ffmpeg = File(dir, "libffmpeg.so").takeIf { it.isFile } ?: return NoOpTranscoder
         val ffprobe = File(dir, "libffprobe.so").takeIf { it.isFile }
-        return FfmpegTranscoder(
+        val environment = mapOf("LD_LIBRARY_PATH" to dir.absolutePath)
+        // A real path when Android lets us read it; otherwise ffmpeg reads the movie from this server itself.
+        val inputFor = { movie: MovieItem -> movie.localFile?.takeIf { it.canRead() }?.absolutePath ?: "http://127.0.0.1:$port/media/${movie.id}" }
+        val converter = FfmpegTranscoder(
             ffmpegPath = ffmpeg.absolutePath,
             ffprobePath = ffprobe?.absolutePath,
-            inputFor = { movie ->
-                // A real path when Android lets us read it; otherwise ffmpeg reads the movie from this server itself.
-                movie.localFile?.takeIf { it.canRead() }?.absolutePath ?: "http://127.0.0.1:$port/media/${movie.id}"
-            },
-            environment = mapOf("LD_LIBRARY_PATH" to dir.absolutePath),
+            inputFor = inputFor,
+            environment = environment,
             profile = FfmpegCommands.PHONE,
             oneAtATime = true,
         )
+        if (!Zsync.ready) return converter
+        val sync = PhoneSubtitleSync(ffmpeg.absolutePath, environment, context.cacheDir)
+        return object : TranscoderPort by converter {
+            override val canSyncSubtitles = true
+            override fun syncSubtitle(movie: MovieItem, cues: List<Cue>) = sync.run(inputFor(movie), cues)
+        }
     }
 }

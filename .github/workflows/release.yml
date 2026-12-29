@@ -10,6 +10,10 @@
 #   LocalFlix-TV.apk       the Android TV app
 #   LocalFlix-Server.zip   the Python CLI server (Linux, macOS, or Termux)
 #
+# Subtitle keys for the TV app, as repository secrets. Without them online subtitle search has no key.
+#   OPENSUBTITLES_KEY   a key made for the public app, not your own
+#   SUBSOURCE_KEY
+#
 # Signing: if the repository has these secrets, the APKs are signed with your key and update in place:
 #   LOCALFLIX_KEYSTORE_BASE64, LOCALFLIX_KEYSTORE_PASSWORD, LOCALFLIX_KEY_ALIAS, LOCALFLIX_KEY_PASSWORD
 # Without them the APKs are signed with a debug key (they install, but cannot update an older build).
@@ -110,9 +114,13 @@ jobs:
           fi
 
       - name: Build the app
+        env:
+          OPENSUBTITLES_KEY: ${{ secrets.OPENSUBTITLES_KEY }}
+          SUBSOURCE_KEY: ${{ secrets.SUBSOURCE_KEY }}
         run: |
+          printf 'opensubtitles.releaseKey=%s\nsubsource.key=%s\n' "$OPENSUBTITLES_KEY" "$SUBSOURCE_KEY" > local.properties
           chmod +x gradlew
-          ./gradlew ${{ matrix.task }} --no-daemon
+          ./gradlew ${{ matrix.task }} -PpublicBuild --no-daemon
           cp "$GITHUB_WORKSPACE/${{ matrix.built }}" "$GITHUB_WORKSPACE/${{ matrix.name }}"
 
       - uses: actions/upload-artifact@v4
@@ -171,10 +179,30 @@ jobs:
     needs: [server-zip, apks, windows]
     runs-on: ubuntu-latest
     steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+
+      # The page text is the download table plus this version's part of CHANGELOG.md, and nothing else.
+      - name: Write the release text
+        run: |
+          cat > notes.md <<'MD'
+          ## Download
+
+          | I want to... | File |
+          |---|---|
+          | Run the server on a Windows PC or laptop | [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) (or the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) for managed PCs) |
+          | Run it on Windows without installing | [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip) (unzip, run LocalFlix.exe) |
+          | Use an Android phone as the server | [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) |
+          | Watch on an Android TV | [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) |
+          | Run the Python CLI server (Linux / Termux) | [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) |
+          MD
+          VER="${GITHUB_REF_NAME#v}"
+          awk -v v="## [$VER]" 'index($0, v) == 1 { on = 1; print "\n## What\047s new in v" substr(v, 5, length(v) - 5); next } /^## \[/ { on = 0 } on' CHANGELOG.md >> notes.md
 
       - name: Publish the Release
         uses: softprops/action-gh-release@v2
@@ -186,16 +214,4 @@ jobs:
             dist/LocalFlix-Phone.apk
             dist/LocalFlix-TV.apk
             dist/LocalFlix-Server.zip
-          generate_release_notes: true
-          body: |
-            ## Download
-
-            | I want to... | File |
-            |---|---|
-            | Run the server on a Windows PC or laptop | [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) (or the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) for managed PCs) |
-            | Run it on Windows without installing | [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip) (unzip, run LocalFlix.exe) |
-            | Use an Android phone as the server | [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) |
-            | Watch on an Android TV | [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) |
-            | Run the Python CLI server (Linux / Termux) | [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) |
-
-            See [CHANGELOG.md](https://github.com/Huerte/LocalFlix/blob/main/CHANGELOG.md) for what changed.
+          body_path: notes.md

@@ -8,7 +8,12 @@ def localPropsFile = rootProject.file("local.properties")
 if (localPropsFile.isFile()) {
     localPropsFile.withInputStream { localProps.load(it) }
 }
-def openSubKey = (localProps.getProperty("opensubtitles.key") ?: localProps.getProperty("opensubtitles.releaseKey") ?: System.getenv("OPENSUBTITLES_API_KEY") ?: "").trim()
+// The subtitle keys live in local.properties. A normal build carries your own OpenSubtitles key. A build to share
+// (-PpublicBuild) carries only the release key, or none, and never your own: anyone can read the keys inside an APK.
+def openSubKey = (project.hasProperty("publicBuild")
+    ? localProps.getProperty("opensubtitles.releaseKey")
+    : localProps.getProperty("opensubtitles.key") ?: localProps.getProperty("opensubtitles.releaseKey") ?: System.getenv("OPENSUBTITLES_API_KEY")) ?: ""
+openSubKey = openSubKey.trim()
 def subSourceKey = (localProps.getProperty("subsource.key") ?: System.getenv("SUBSOURCE_API_KEY") ?: "").trim()
 def escapeBuildConfig = { String v -> '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"' }
 

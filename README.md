@@ -14,14 +14,10 @@
 <p align="center"><img src="docs/images/hero.png" alt="LocalFlix" width="860"></p>
 
 <p align="center">
-  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe"><b>Download for Windows</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk"><b>Download for Android phone</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk"><b>Download for Android TV</b></a>
-  &nbsp;·&nbsp;
-  <br/>
-  <br/>
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe"><img alt="Download for Windows" src="docs/images/badge-windows.svg" width="210" height="56"></a>
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk"><img alt="Download for Android phone" src="docs/images/badge-phone.svg" width="210" height="56"></a>
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk"><img alt="Download for Android TV" src="docs/images/badge-tv.svg" width="210" height="56"></a>
+  <br/><br/>
   <a href="#how-to-install">How to install</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/Huerte/LocalFlix/issues">Report a problem</a>

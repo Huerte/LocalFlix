@@ -33,7 +33,7 @@ LocalFlix plays the movies you already have. One device (a Windows PC or an Andr
 
 ## Watch on the TV
 
-A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Movies your TV cannot play are converted on the fly.
+A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Subtitles out of step are fixed from the remote: let the server sync them to the speech, or nudge them with up and down while you watch. Movies your TV cannot play are converted on the fly.
 
 ## Use a phone as the server
 

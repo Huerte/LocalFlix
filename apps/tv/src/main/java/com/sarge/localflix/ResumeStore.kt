@@ -14,8 +14,15 @@ object ResumeStore {
     private const val PREFS = "localflix_resume"
 
     /** [watched] = finished (or within the last 45 s): the movie leaves "Continue Watching". */
-    fun save(ctx: Context, id: String, secs: Double, dur: Double, watched: Boolean) {
-        val v = "${secs}|${dur}|${System.currentTimeMillis()}|${if (watched) 1 else 0}"
+    fun save(
+        ctx: Context,
+        id: String,
+        secs: Double,
+        dur: Double,
+        watched: Boolean,
+        timestampMs: Long = System.currentTimeMillis(),
+    ) {
+        val v = "${secs}|${dur}|${timestampMs}|${if (watched) 1 else 0}"
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(id, v).apply()
     }
 

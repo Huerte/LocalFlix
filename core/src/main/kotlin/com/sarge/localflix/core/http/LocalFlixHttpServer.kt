@@ -85,7 +85,7 @@ class LocalFlixHttpServer(
             path.startsWith("/api/poster-frame/") -> mediaRoutes.posterFrame(path.removePrefix("/api/poster-frame/"))
             path.startsWith("/api/poster-upload/") -> mediaRoutes.posterUpload(path.removePrefix("/api/poster-upload/"), s)
             path.startsWith("/api/poster/") -> mediaRoutes.posterSet(path.removePrefix("/api/poster/"), s)
-            path == "/api/rescan" -> rescan()
+            path == "/api/rescan" -> rescan(s)
             path == "/api/refresh-posters" -> refreshPosters(s)
             path == "/api/settings" -> settings(s)
             path == "/api/subtitle-library" -> mediaRoutes.subtitleLibrary(s)
@@ -145,7 +145,9 @@ class LocalFlixHttpServer(
         return json(Response.Status.OK, obj)
     }
 
-    private fun rescan(): Response {
+    private fun rescan(s: IHTTPSession): Response {
+        // Read the body even though it is unused, or it corrupts the next request on this connection.
+        if (s.method == Method.POST) s.parseBody(HashMap())
         val now = System.currentTimeMillis()
         if (now - lastRescanMs < 10_000L) {
             return json(Response.Status.OK, JSONObject().put("count", catalog.all().size).put("throttled", true))
@@ -155,6 +157,7 @@ class LocalFlixHttpServer(
     }
 
     private fun refreshPosters(s: IHTTPSession): Response {
+        if (s.method == Method.POST) s.parseBody(HashMap())
         if (!isAdmin(s)) return json(Response.Status.FORBIDDEN, JSONObject())
         posters.schedule(catalog.all(force = true), refresh = true)
         return json(Response.Status.OK, JSONObject().put("queued", posters.pendingCount()))

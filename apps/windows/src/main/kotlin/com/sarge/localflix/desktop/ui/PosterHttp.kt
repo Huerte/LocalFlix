@@ -1,5 +1,12 @@
 package com.sarge.localflix.desktop.ui
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -100,18 +106,31 @@ object DesktopPosterHttp {
 @Composable
 fun RemotePosterImage(url: String, contentDescription: String?, modifier: Modifier = Modifier, title: String? = null) {
     var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(url) { bitmap = DesktopPosterHttp.loadBitmap(url) }
+    var loading by remember(url) { mutableStateOf(true) }
+    LaunchedEffect(url) {
+        bitmap = DesktopPosterHttp.loadBitmap(url)
+        loading = false
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Brush.verticalGradient(listOf(LfColors.Raised, LfColors.Panel))),
+            .background(LfColors.Raised),
         contentAlignment = Alignment.BottomStart,
     ) {
         val bmp = bitmap
         if (bmp != null) {
             Image(bitmap = bmp, contentDescription = contentDescription, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else if (loading) {
+            Skeleton()
         } else if (title != null) {
             Text(title, fontSize = 12.sp, color = LfColors.Faint, lineHeight = 15.sp, maxLines = 3, modifier = Modifier.padding(10.dp))
         }
     }
+}
+
+/** Stands in for a poster while it loads: a solid block that slowly brightens and dims. */
+@Composable
+private fun Skeleton() {
+    val t = rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(650), RepeatMode.Reverse))
+    Canvas(Modifier.fillMaxSize()) { drawRect(lerp(LfColors.Raised, LfColors.Skeleton, t.value)) }
 }

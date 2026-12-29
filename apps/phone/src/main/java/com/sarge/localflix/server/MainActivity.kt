@@ -71,32 +71,28 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ui.topBar("LocalFlix", actionIcon = R.drawable.ic_sliders, actionLabel = "Settings", action = {
             startActivity(Intent(this, SettingsActivity::class.java))
-        }, extraIcon = R.drawable.ic_coffee, extraLabel = "Support on Ko-fi", extra = { Links.open(this, Links.KOFI) }, extraTint = ui.color(R.color.accent)))
-        stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(24)) }
+        }, extraIcon = R.drawable.ic_coffee, extraLabel = "Support on Ko-fi", extra = { Links.open(this, Links.KOFI) }, extraTint = ui.color(R.color.muted)))
+        stage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16)) }
         val stageScroll = ScrollView(this).apply {
             isFillViewport = true
             addView(stage, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         moviesRow = ui.row("Movies", chevron = true, icon = R.drawable.ic_folder) { Folders.pick(this) }
-        batteryRow = ui.row("Keep running with the screen off", chevron = true, icon = R.drawable.ic_battery) { askBattery() }
+        batteryRow = ui.row("Run with the screen off", chevron = true, icon = R.drawable.ic_battery) { askBattery() }
 
         if (landscape) {
             // Sideways: the Play button on the left, the two rows in a column on the right, so nothing covers the button.
             val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             body.addView(stageScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            body.addView(View(this).apply { setBackgroundColor(ui.color(R.color.line)) }, LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT))
             val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-            side.addView(moviesRow.view)
-            side.addView(ui.divider())
-            side.addView(batteryRow.view)
+            side.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16))
+            side.addView(ui.card(moviesRow.view, batteryRow.view))
             body.addView(ScrollView(this).apply { isFillViewport = true; addView(side) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.85f))
             root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         } else {
             root.addView(stageScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            root.addView(ui.divider())
-            root.addView(moviesRow.view)
-            root.addView(ui.divider())
-            root.addView(batteryRow.view)
+            root.addView(ui.card(moviesRow.view, batteryRow.view), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { setMargins(ui.dp(16), 0, ui.dp(16), ui.dp(16)) })
         }
         return root
     }
@@ -125,9 +121,8 @@ class MainActivity : Activity() {
         moviesRow.setSummary(
             when {
                 folder == null -> "No folder chosen"
-                !st.running -> folder
-                st.movies < 0 -> "$folder  ·  counting..."
-                else -> "$folder  ·  ${st.movies} movie${if (st.movies == 1) "" else "s"}" + if (st.withSubs > 0) "  ·  ${st.withSubs} with subtitles" else ""
+                st.running && st.withSubs > 0 -> "$folder  ·  ${st.withSubs} with subtitles"
+                else -> folder
             }
         )
         countView?.text = when { st.movies < 0 -> "Counting movies..."; st.movies == 0 -> "No movies found"; else -> "${st.movies} movie${if (st.movies == 1) "" else "s"}" }
@@ -153,16 +148,16 @@ class MainActivity : Activity() {
             }
             else -> {
                 val full = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                val status = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                val status = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
                 status.addView(View(this).apply {
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.color(R.color.ok)) }
-                    layoutParams = LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)).apply { rightMargin = ui.dp(10) }
+                    layoutParams = LinearLayout.LayoutParams(ui.dp(8), ui.dp(8)).apply { rightMargin = ui.dp(8) }
                 })
-                status.addView(ui.text("Sharing", 16f, ui.color(R.color.text), medium = true))
+                status.addView(ui.text("Sharing", 15f, ui.color(R.color.muted), medium = true).apply { setLineSpacing(0f, 1f) })
                 stage.addView(status)
                 countView = ui.text("", 32f, ui.color(R.color.text), medium = true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(14), 0, ui.dp(6)) }
                 stage.addView(countView)
-                val hint = if (address == null) "No Wi-Fi found. Connect this phone to Wi-Fi, or turn on its hotspot." else "Open LocalFlix on your TV. It finds this phone by itself."
+                val hint = if (address == null) "No Wi-Fi found. Connect this phone to Wi-Fi, or turn on its hotspot." else "Open LocalFlix on your TV.\nIt finds this phone by itself."
                 stage.addView(ui.text(hint, 15f, ui.color(R.color.muted)).apply { gravity = Gravity.CENTER; setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(24)) })
 
                 val tiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

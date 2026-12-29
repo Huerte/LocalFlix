@@ -26,18 +26,16 @@ class SettingsActivity : Activity() {
         prefs = Prefs(this)
         ui = Ui(this)
 
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(16), 0, ui.dp(16), 0) }
         list.addView(ui.sectionLabel("Movies"))
         folder = ui.row("Movie folder", chevron = true, icon = R.drawable.ic_folder) { Folders.pick(this) }
-        list.addView(folder.view)
-        if (Folders.label(prefs) != "All storage") {
-            list.addView(ui.divider())
-            list.addView(ui.row("Use all storage", "For movies spread over several folders.", chevron = true, icon = R.drawable.ic_film) { useAll() }.view)
-        }
+        val all = if (Folders.label(prefs) == "All storage") null
+            else ui.row("Use all storage", "For movies spread over several folders.", chevron = true, icon = R.drawable.ic_film) { useAll() }.view
+        list.addView(ui.card(*listOfNotNull(folder.view, all).toTypedArray()))
 
         list.addView(ui.sectionLabel("Posters"))
         tmdb = ui.row("TMDB key", chevron = true, icon = R.drawable.ic_key) { askTmdb() }
-        list.addView(tmdb.view)
+        list.addView(ui.card(tmdb.view))
 
         list.addView(ui.sectionLabel("Other devices"))
         val sw = Switch(this).apply { isChecked = prefs.remoteAdmin }
@@ -45,18 +43,17 @@ class SettingsActivity : Activity() {
         fun remoteText() = remote.setSummary(if (prefs.remoteAdmin) "On: anyone on your Wi-Fi can." else "Off: only this phone can.")
         sw.setOnCheckedChangeListener { _, on -> prefs.remoteAdmin = on; remoteText() }
         remoteText()
-        list.addView(remote.view)
+        list.addView(ui.card(remote.view))
 
         list.addView(ui.sectionLabel("Advanced"))
         port = ui.row("Port", chevron = true, icon = R.drawable.ic_wifi) { askPort() }
-        list.addView(port.view)
+        list.addView(ui.card(port.view))
 
         list.addView(ui.sectionLabel("About"))
-        list.addView(ui.row("Buy me a coffee", "Support LocalFlix on Ko-fi", icon = R.drawable.ic_coffee, iconColor = ui.color(R.color.accent), trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.KOFI) }.view)
-        list.addView(ui.divider())
-        list.addView(ui.row("Made by Huerte", "Open source on GitHub", icon = R.drawable.ic_code, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.GITHUB) }.view)
-        list.addView(ui.divider())
-        list.addView(ui.row("LocalFlix Server $VERSION", "Posters from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Includes FFmpeg (ffmpeg.org, GPL) to convert videos a TV cannot play.", icon = R.drawable.ic_info).view)
+        val coffee = ui.row("Buy me a coffee", "Support LocalFlix on Ko-fi", icon = R.drawable.ic_coffee, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.KOFI) }.view
+        val source = ui.row("Made by Huerte", "Open source on GitHub", icon = R.drawable.ic_code, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.GITHUB) }.view
+        val about = ui.row("LocalFlix Server $VERSION", "Posters from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Includes FFmpeg (ffmpeg.org, GPL) to convert videos a TV cannot play.", icon = R.drawable.ic_info).view
+        list.addView(ui.card(coffee, source, about))
         list.addView(android.view.View(this), LinearLayout.LayoutParams(1, ui.dp(24)))
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

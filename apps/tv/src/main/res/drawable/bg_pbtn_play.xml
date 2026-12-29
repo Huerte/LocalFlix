@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Big play/pause circle: light glass, solid red while focused. -->
+<!-- Play/pause circle in the player. Solid white is only ever used for the item the remote is on. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true">
-        <shape android:shape="oval"><solid android:color="@color/accent" /></shape>
-    </item>
-    <item>
-        <shape android:shape="oval">
-            <solid android:color="#26FFFFFF" />
-        </shape>
-    </item>
+    <item android:state_focused="true"><shape android:shape="oval"><solid android:color="#FFFFFF" /></shape></item>
+    <item><shape android:shape="oval"><solid android:color="#00000000" /></shape></item>
 </selector>

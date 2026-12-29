@@ -2,9 +2,10 @@
 #   git tag v2.3.0
 #   git push origin v2.3.0
 #
-# The Release gets five files with fixed names, so the links in the README always work:
+# The Release gets six files with fixed names, so the links in the README always work:
 #   LocalFlix-Windows-Setup.exe  the Windows installer (license page, install folder, shortcuts, bundled ffmpeg)
 #   LocalFlix-Windows.msi        the same app as an MSI, for managed PCs
+#   LocalFlix-Windows-Portable.zip  no installation: unzip and run LocalFlix.exe
 #   LocalFlix-Phone.apk    the Android phone-as-server app
 #   LocalFlix-TV.apk       the Android TV app
 #   LocalFlix-Server.zip   the Python CLI server (Linux, macOS, or Termux)
@@ -150,12 +151,21 @@ jobs:
           $msi = Get-ChildItem "apps/windows/build/compose/binaries/main/msi/*.msi" | Select-Object -First 1
           Copy-Item $msi.FullName "LocalFlix-Windows.msi" -Force
 
+      - name: Build portable zip
+        shell: pwsh
+        run: |
+          .\gradlew.bat :windows:createDistributable --no-daemon
+          $app = "apps/windows/build/compose/binaries/main/app/LocalFlix"
+          Copy-Item "apps/windows/build/installer/LICENSE.txt" "$app/LICENSE.txt"
+          Compress-Archive -Path $app -DestinationPath "LocalFlix-Windows-Portable.zip" -Force
+
       - uses: actions/upload-artifact@v4
         with:
           name: LocalFlix-Windows
           path: |
             LocalFlix-Windows-Setup.exe
             LocalFlix-Windows.msi
+            LocalFlix-Windows-Portable.zip
 
   publish:
     needs: [server-zip, apks, windows]
@@ -172,6 +182,7 @@ jobs:
           files: |
             dist/LocalFlix-Windows-Setup.exe
             dist/LocalFlix-Windows.msi
+            dist/LocalFlix-Windows-Portable.zip
             dist/LocalFlix-Phone.apk
             dist/LocalFlix-TV.apk
             dist/LocalFlix-Server.zip
@@ -182,6 +193,7 @@ jobs:
             | I want to... | File |
             |---|---|
             | Run the server on a Windows PC or laptop | [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) (or the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) for managed PCs) |
+            | Run it on Windows without installing | [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip) (unzip, run LocalFlix.exe) |
             | Use an Android phone as the server | [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) |
             | Watch on an Android TV | [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) |
             | Run the Python CLI server (Linux / Termux) | [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) |

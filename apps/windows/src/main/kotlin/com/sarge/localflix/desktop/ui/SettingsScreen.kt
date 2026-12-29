@@ -38,7 +38,7 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
     var dialog by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = LfSpace.page, vertical = LfSpace.xl)) {
-        Column(Modifier.widthIn(max = 760.dp)) {
+        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp).fillMaxWidth()) {
             Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(LfSpace.xl))
 
@@ -50,7 +50,7 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
                     if (i > 0) Hairline()
                     Setting(if (i == 0) "Movie folder" else "Also from", folder, mono = true) {
                         if (state.movieFolders.size > 1) {
-                            LfButton("Remove", { actions.removeMovieFolder(folder) }, style = LfButtonStyle.Quiet)
+                            LfButton("Remove", { actions.removeMovieFolder(folder) })
                         } else {
                             LfButton("Change...", actions::chooseMovieFolder)
                         }
@@ -66,7 +66,7 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
                     state.subtitleFolder.ifEmpty { "Automatic: next to each movie, and in a folder named subtitle." },
                     mono = state.subtitleFolder.isNotEmpty(),
                 ) {
-                    if (state.subtitleFolder.isNotEmpty()) LfButton("Automatic", actions::resetSubtitleFolder, style = LfButtonStyle.Quiet)
+                    if (state.subtitleFolder.isNotEmpty()) LfButton("Automatic", actions::resetSubtitleFolder)
                     LfButton("Choose...", actions::chooseSubtitleFolder)
                 }
             }
@@ -111,8 +111,8 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
 
             Group("About") {
                 Setting("LocalFlix $LOCALFLIX_VERSION", "Free and open source. Made by Huerte.") {
-                    LfButton("GitHub", { actions.openUrl(BrandLinks.GITHUB) }, style = LfButtonStyle.Quiet)
-                    LfButton("Buy me a coffee", { actions.openUrl(BrandLinks.KOFI) }, style = LfButtonStyle.Quiet)
+                    LfButton("GitHub", { actions.openUrl(BrandLinks.GITHUB) })
+                    LfButton("Buy me a coffee", { actions.openUrl(BrandLinks.KOFI) })
                 }
                 Hairline()
                 Text(
@@ -137,7 +137,7 @@ fun SettingsScreen(state: DesktopUiState, actions: AppActions) {
 
 @Composable
 private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
-    SectionLabel(title, Modifier.padding(start = 2.dp, bottom = 8.dp))
+    SectionLabel(title, Modifier.padding(bottom = 10.dp))
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(LfColors.Panel), content = content)
     Spacer(Modifier.height(28.dp))
 }

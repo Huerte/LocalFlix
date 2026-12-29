@@ -145,7 +145,7 @@
     if (had && LF.app) LF.restoreFocus();
   }
   LF.closeOverlay = function () {
-    if (modalEl && modalEl._notice) { closeModal(); return; }      // a plain notice is not part of the page history
+    if (modalEl && modalEl._notice) { const after = modalEl._after; closeModal(); if (after) after(); return; }      // a plain notice is not part of the page history
     if (modalEl) { closeModal(); if (LF.fromPage) history.back(); else location.hash = '#/'; }
     else if (LF.player && LF.player.active) { LF.player.close(); }
   };
@@ -280,7 +280,7 @@
     const pct = prog && prog.d ? Math.round(prog.t / prog.d * 100) : 0;
     const watched = prog && prog.watched;
     const ready = m.poster === 'ready';
-    return `<div class="poster ${cls || ''}" data-id="${m.id}"><div class="ph ${ready ? '' : 'shim'}"><span class="ph-t">${esc(m.title)}</span></div>${ready ? `<img data-p="1" alt="" decoding="async" src="${posterUrl(m)}" loading="lazy" onload="this.classList.add('ld')" onerror="this.classList.add('err')">` : ''}${m.subs ? '<div class="badges"><span class="badge cc">CC</span></div>' : ''}${pct > 3 && !watched ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}</div>`;
+    return `<div class="poster ${cls || ''}" data-id="${m.id}"><div class="ph ${ready || m.poster === 'pending' ? 'shim' : ''}"><span class="ph-t">${esc(m.title)}</span></div>${ready ? `<img data-p="1" alt="" decoding="async" src="${posterUrl(m)}" loading="lazy" onload="this.classList.add('ld');this.previousElementSibling.classList.remove('shim')" onerror="this.classList.add('err');this.previousElementSibling.classList.remove('shim')">` : ''}${m.subs ? '<div class="badges"><span class="badge cc">CC</span></div>' : ''}${pct > 3 && !watched ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}</div>`;
   }
   // IntersectionObserver-based image lazy loader for smooth card rendering
   let _imgObs = null;
@@ -399,7 +399,7 @@
       const byCat = new Map(shown.map((c) => [c.id, []]));
       movies.forEach((m) => { const l = byCat.get(catOf(m)); if (l) l.push(m); });
       catRows = shown.map((c) => rowHtml(c.label, byCat.get(c.id).sort((a, b) => a._k.localeCompare(b._k)), ROW_LIMIT, catHref(c.id) + '&sort=name&dir=asc')).join('');
-      if (allCats.length > shown.length) catMore = `<div class="cat-more"><a class="btn ghost" href="#/browse">${allCats.length - shown.length} more categories in Browse</a></div>`;
+      if (allCats.length > shown.length) catMore = `<div class="cat-more"><a class="btn ghost" href="#/browse">${allCats.length - shown.length} more categories in Library</a></div>`;
     }
     const heroPoster = hero.poster === 'ready' && !LF.app ? `url('/poster/${hero.id}?v=${hero.pv}')` : '';   // TV: no blurred backdrop, it is too heavy
     main.innerHTML = `<div class="page">
@@ -407,11 +407,10 @@
         ${heroPoster ? `<div class="hero-bg" style="background-image:${heroPoster}"></div>` : ''}
         <div class="hero-shade"></div>
         <div class="hero-in">
-          <div class="hero-poster">${posterEl(hero)}</div>
           <div class="hero-txt">
             <div class="eyebrow">${eyebrow}</div>
             <h1>${esc(hero.title)}</h1>
-            <div class="meta"><span>${hero.year || ''}</span>${hero.year ? '<span class="dot"></span>' : ''}<span>${hero.ext}</span>${hero.subs ? '<span class="dot"></span><span>Subtitles</span>' : ''}${canResume ? `<span class="dot"></span><span>${LF.fmtTime(hp.t)} of ${LF.fmtTime(hp.d)}</span>` : ''}</div>
+            <div class="meta">${hero.year ? `<span>${hero.year}</span><span class="dot"></span>` : ''}${(hero.genres || []).length ? `<span>${esc(hero.genres.slice(0, 2).join(', '))}</span><span class="dot"></span>` : ''}<span>${hero.ext}</span>${hero.subs ? '<span class="dot"></span><span>Subtitles</span>' : ''}${canResume ? `<span class="dot"></span><span>${LF.fmtTime(hp.t)} of ${LF.fmtTime(hp.d)}</span>` : ''}</div>
             <div class="actions">
               ${heroActions}
             </div>
@@ -507,45 +506,23 @@
     if (q) { bstate = Object.assign({}, bstate, q); }
     const main = $('#main');
     const prevId = LF.app && LF._wasPage === 'browse' ? focusedCardId() : null;
-    const keepId = document.activeElement && /^f(Sort|Dir|Subs|Cat)$/.test(document.activeElement.id || '') ? document.activeElement.id : '';
+    const keepId = document.activeElement && document.activeElement.id === 'fOpen' ? 'fOpen' : '';
     validCat();
     browseFiltered = applyBrowse(LF.movies);
-    const cats = LF.categories();
-    const catCounts = {};
-    baseFilter(LF.movies).forEach((m) => { const c = catOf(m); catCounts[c] = (catCounts[c] || 0) + 1; });
-    const curCat = cats.find((c) => c.id === bstate.cat);
+    const curCat = LF.categories().find((c) => c.id === bstate.cat);
     browseLoaded = 0;
-    const dirIcon = bstate.dir === 'asc' ? '#i-up' : '#i-down';
-    // The label follows the chosen sort: A to Z for names, oldest/newest for year and date, smallest/largest for size.
-    const dirLabels = { name: ['A to Z', 'Z to A'], added: ['Oldest first', 'Newest first'], year: ['Oldest first', 'Newest first'], size: ['Smallest first', 'Largest first'] };
-    const dirLabel = (dirLabels[bstate.sort] || dirLabels.name)[bstate.dir === 'asc' ? 0 : 1];
+    const sortName = (SORTS.find((s) => s[0] === bstate.sort) || SORTS[0])[1];
+    const summary = [sortName + (bstate.dir === 'asc' ? ' ↑' : ' ↓'), bstate.subs ? 'With subtitles' : ''].filter(Boolean).join('  ·  ');
     const qHtml = bstate.q ? `<span class="qtag">"${esc(bstate.q)}" <button type="button" aria-label="Clear search" onclick="LF._browse({q:''})"><svg class="ic"><use href="#i-close"/></svg></button></span>` : '';
     const cHtml = curCat ? `<span class="qtag">${esc(curCat.label)} <button type="button" aria-label="Clear category filter" onclick="LF._browse({cat:''})"><svg class="ic"><use href="#i-close"/></svg></button></span>` : '';
-    const catSel = cats.length > 1 ? `<span class="tb-lbl">Category:</span>
-        <select id="fCat" class="tb-select tb-cat" aria-label="Filter by category" onchange="LF._browse({cat:this.value})">
-          <option value=""${bstate.cat ? '' : ' selected'}>All categories (${baseFilter(LF.movies).length})</option>
-          ${cats.map((c) => `<option value="${esc(c.id)}"${bstate.cat === c.id ? ' selected' : ''}>${esc(c.label)} (${catCounts[c.id] || 0})</option>`).join('')}
-        </select>` : '';
     main.innerHTML = `<div class="page">
-      <div class="ph1"><h1>Browse <span class="count">(${browseFiltered.length})</span></h1>${qHtml || cHtml ? `<div class="qtags">${qHtml}${cHtml}</div>` : ''}</div>
-      <div class="toolbar" role="toolbar" aria-label="Filter and sort">
-        <span class="tb-lbl">Sort:</span>
-        <select id="fSort" class="tb-select" aria-label="Sort by" onchange="LF._browse({sort:this.value})">
-          <option value="name"${bstate.sort==='name'?' selected':''}>Name</option>
-          <option value="added"${bstate.sort==='added'?' selected':''}>Date Added</option>
-          <option value="year"${bstate.sort==='year'?' selected':''}>Year</option>
-          <option value="size"${bstate.sort==='size'?' selected':''}>File Size</option>
-        </select>
-        <button class="tb-btn" id="fDir" type="button" aria-label="Toggle sort order" onclick="LF._browse({dir:LF._bs.dir==='asc'?'desc':'asc'})">
-          <svg class="ic"><use href="${dirIcon}"/></svg>${dirLabel}
-        </button>
-        <div class="tb-sep" aria-hidden="true"></div>
-        ${catSel}
-        <button class="tb-btn${bstate.subs ? ' on' : ''}" id="fSubs" type="button" aria-pressed="${bstate.subs}" onclick="LF._browse({subs:!LF._bs.subs})">
-          <svg class="ic"><use href="#i-cc"/></svg>Has Subtitles
-        </button>
+      <div class="ph1"><h1>Library <span class="count">${browseFiltered.length}</span></h1>${qHtml || cHtml ? `<div class="qtags">${qHtml}${cHtml}</div>` : ''}
+        <div class="toolbar" role="toolbar" aria-label="Filter and sort">
+          <span class="tb-lbl">${summary}</span>
+          <button class="tb-btn" id="fOpen" type="button" aria-haspopup="dialog" onclick="LF._filters()"><svg class="ic"><use href="#i-sliders"/></svg>Filters</button>
+        </div>
       </div>
-      ${browseFiltered.length ? '<div class="grid" id="bGrid"></div><div class="loading-more" id="bSentinel"><div class="spinner"></div><span>Loading more...</span></div>' : '<div class="state" style="margin:40px auto"><svg class="ic"><use href="#i-search"/></svg><h2>No results</h2><p>Try different keywords or remove filters.</p></div>'}
+      ${browseFiltered.length ? '<div class="grid" id="bGrid"></div><div id="bSentinel" class="load-more-sentinel"></div>' : '<div class="state" style="margin:40px auto"><svg class="ic"><use href="#i-search"/></svg><h2>No results</h2><p>Try different keywords or remove filters.</p></div>'}
     </div>`;
     if (browseFiltered.length) {
       const grid = $('#bGrid', main);
@@ -567,6 +544,44 @@
     if (page === 'browse') renderBrowse();
   };
   LF._bs = bstate;
+
+  /* Side panel with every sort and filter choice. Changes apply while it is open. */
+  const SORTS = [['name', 'Name'], ['added', 'Date added'], ['year', 'Year'], ['size', 'File size']];
+  LF._filters = function () {
+    const opt = (act, label, on) => `<button type="button" class="fp-i" data-act="${esc(act)}" aria-pressed="${on}"><span class="ck">${on ? '<svg class="ic"><use href="#i-check"/></svg>' : ''}</span>${esc(label)}</button>`;
+    const body = () => {
+      const cats = LF.categories(), counts = {};
+      baseFilter(LF.movies).forEach((m) => { const c = catOf(m); counts[c] = (counts[c] || 0) + 1; });
+      return '<h2>Filters</h2><h3>Sort</h3>' +
+        SORTS.map((s) => opt('sort:' + s[0], s[1] + (bstate.sort === s[0] ? (bstate.dir === 'asc' ? '  ↑' : '  ↓') : ''), bstate.sort === s[0])).join('') +
+        '<h3>Show</h3>' + opt('subs', 'With subtitles', bstate.subs) +
+        (cats.length > 1 ? '<h3>Category</h3>' + opt('cat:', 'All categories', !bstate.cat) +
+          cats.map((c) => opt('cat:' + c.id, c.label + '  (' + (counts[c.id] || 0) + ')', bstate.cat === c.id)).join('') : '') +
+        '<h3></h3>' + opt('clear', 'Clear filters', false) + opt('done', 'Done', false);
+    };
+    const back = () => { const b = $('#fOpen'); if (b) b.focus({ preventScroll: true }); };
+    const modal = openModal('<div class="modal side"></div>', { onClose: back });
+    const panel = modal.el.querySelector('.modal');
+    modal.el._notice = true; modal.el._after = back;   // Back closes the panel without leaving the page
+    panel.innerHTML = body();
+    panel.onclick = (e) => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'done') { modal.close(); return; }
+      if (act === 'subs') LF._browse({ subs: !bstate.subs });
+      else if (act === 'clear') LF._browse({ subs: false, cat: '', q: '' });
+      else if (act.startsWith('cat:')) LF._browse({ cat: act.slice(4) });
+      else {
+        const sort = act.slice(5);   // picking the chosen sort again reverses it
+        LF._browse({ sort, dir: bstate.sort === sort ? (bstate.dir === 'asc' ? 'desc' : 'asc') : (sort === 'name' ? 'asc' : 'desc') });
+      }
+      const top = panel.scrollTop;
+      panel.innerHTML = body(); panel.scrollTop = top;
+      const again = [...panel.querySelectorAll('[data-act]')].find((x) => x.dataset.act === act);
+      if (again) again.focus({ preventScroll: true });
+    };
+    (panel.querySelector('[aria-pressed="true"]') || panel.querySelector('.fp-i')).focus();
+  };
 
   /* ---- page rendering ---- */
   let page = '';
@@ -593,7 +608,7 @@
     if (!m) { LF.toast('Movie not found.'); location.replace('#/'); return; }
     const html = `<div class="modal"><button class="m-close" type="button" aria-label="Close" onclick="LF.closeOverlay()"><svg class="ic"><use href="#i-close"/></svg></button>
       <div class="det">
-        <div class="poster">${m.poster === 'ready' ? `<img data-p="1" alt="" decoding="async" src="${posterUrl(m, 420)}">` : `<div class="ph shim"></div>`}</div>
+        <div class="poster"><div class="ph ${m.poster === 'none' ? '' : 'shim'}"><span class="ph-t">${esc(m.title)}</span></div>${m.poster === 'ready' ? `<img data-p="1" alt="" decoding="async" src="${posterUrl(m, 420)}" onerror="this.classList.add('err');this.previousElementSibling.classList.remove('shim')">` : ''}</div>
         <div>
           <h2>${esc(m.title)}</h2>
           <div class="meta">${m.year ? `<span>${m.year}</span><span class="dot"></span>` : ''}${(m.genres && m.genres.length) ? `<span>${esc(m.genres.slice(0, 3).join(' / '))}</span><span class="dot"></span>` : ''}<span>${m.ext}</span>${m.dur ? `<span class="dot"></span><span>${LF.fmtTime(m.dur)}</span>` : ''}${m.subs ? `<span class="dot"></span><span>Subtitles</span>` : ''}</div>
@@ -1292,12 +1307,12 @@
       if (old.get(m.id) === m.pv) return;
       document.querySelectorAll(`.poster[data-id="${m.id}"]`).forEach((p) => {
         const img = p.querySelector('img[data-p]'); if (img) img.remove();
-        const ph = p.querySelector('.ph'); if (ph) ph.classList.remove('shim');
+        const ph = p.querySelector('.ph'); if (ph) ph.classList.toggle('shim', m.poster !== 'none');
         if (m.poster === 'ready') {
           const ni = document.createElement('img');
           ni.dataset.p = '1'; ni.alt = ''; ni.decoding = 'async'; ni.loading = 'lazy';
-          ni.onload = () => ni.classList.add('ld');
-          ni.onerror = () => ni.classList.add('err');
+          ni.onload = () => { ni.classList.add('ld'); if (ph) ph.classList.remove('shim'); };
+          ni.onerror = () => { ni.classList.add('err'); if (ph) ph.classList.remove('shim'); };
           ni.src = posterUrl(m);
           p.appendChild(ni);
         }
@@ -1359,7 +1374,8 @@
     if (LF.app) setupTv();
     if (LF.app) { try { LF.importNativeProgress(JSON.parse(window.LocalFlixTV.getResume())); } catch { /* older app build: no bridge method */ } }
     await LF.fetchServerProgress();
-    $('#main').innerHTML = '<div class="page"><div class="grid" style="margin-top:40px">' + '<div class="skel"></div>'.repeat(20) + '</div></div>';
+    $('#main').innerHTML = '<div class="page" aria-busy="true"><div class="sk-hero"><i></i><i></i><i></i></div>' +
+      ('<div class="sk-row"><i></i><div>' + '<div class="skel"></div>'.repeat(10) + '</div></div>').repeat(2) + '</div>';
     window.addEventListener('hashchange', () => { LF.routed = true; route(); });
     const ok = await LF.load(false);
     if (ok) { route(true); LF.routed = true; }

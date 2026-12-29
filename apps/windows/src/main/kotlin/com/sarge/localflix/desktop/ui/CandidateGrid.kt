@@ -3,7 +3,6 @@ package com.sarge.localflix.desktop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -54,7 +53,6 @@ internal fun <T> ChunkedCandidateGrid(
                             modifier = Modifier
                                 .weight(1f)
                                 .hoverable(interaction)
-                                .focusable(interactionSource = interaction)
                                 .pointerHoverIcon(PointerIcon.Hand)
                                 .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onPick(item) },
                         ) {

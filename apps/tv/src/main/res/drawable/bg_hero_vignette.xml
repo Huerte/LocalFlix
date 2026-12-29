@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Left-to-right dark cinema fade so white text over backdrop always meets WCAG AA -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="#F50B0D10"
+                android:centerColor="#B80B0D10"
+                android:endColor="#380B0D10"
+                android:type="linear" />
+        </shape>
+    </item>
+    <!-- Bottom fade blending seamlessly into the Suggested row below -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#FF0B0D10"
+                android:centerColor="#260B0D10"
+                android:endColor="#730B0D10"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>
+

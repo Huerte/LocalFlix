@@ -4,6 +4,22 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
+### Added
+- Windows portable build (`LocalFlix-Windows-Portable.zip`): unzip and run `LocalFlix.exe`, no installation. Includes the license
+- TV app: animated skeleton loading on every card and on the opening screen
+- Web player: Library page with a single Filters panel
+
+### Changed
+- TV app redesigned: home, library, details and player screens. Solid white marks only the item the remote is on
+- Web, Windows and phone screens aligned and centred, without focus underlines or side bars
+- Smoother browsing on low-end TVs
+
+### Fixed
+- Web player: Enter on a button opens its menu, arrow keys seek 10 seconds, subtitles return after turning them off and on, buttons fit on phone screens
+- Phone app: posters appear by themselves when they are ready
+
 ## [2.3.0] - 2026-12-19
 
 ### Added

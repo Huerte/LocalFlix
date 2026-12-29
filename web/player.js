@@ -74,9 +74,9 @@
     E.seek.addEventListener('pointerup', (e) => { if (!dragging) return; dragging = false; E.seek.classList.remove('drag'); seekTo(frac(e) * total()); E.sTip.hidden = true; });
     E.seek.addEventListener('pointerleave', () => { if (!dragging) E.sTip.hidden = true; });
     E.seek.addEventListener('keydown', (e) => {
-      const t = total();
-      if (e.key === 'ArrowRight') { e.preventDefault(); seekTo(now() + (e.shiftKey ? 60 : 10)); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); seekTo(now() - (e.shiftKey ? 60 : 10)); }
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault(); e.stopPropagation(); showUI();
+      seekTo(now() + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 60 : 10));
     });
     function showTip(f) { const t = total(); if (!t) return; E.sTip.hidden = false; E.sTip.textContent = fmt(f * t); E.sTip.style.left = (f * 100) + '%'; }
     function preview(f, tip) { setSeekUI(f * total()); if (tip) showTip(f); }
@@ -199,7 +199,7 @@
     if (P.active) P.close(true);
     m = movie; d = null; tracks = []; curTrack = null; cues = []; fellBack = false; audioN = 0;
     pendingT = null; menuView = '';
-    P.active = true; root.hidden = false; document.body.classList.add('noscroll');
+    P.active = true; root.hidden = false; document.body.classList.add('noscroll'); behind(true);
     root.classList.toggle('fill', LF.prefs.fit === 'cover');
     v.volume = LF.prefs.volume; v.muted = LF.prefs.muted; E.vol.value = v.volume;
     E.pTitle.textContent = m.title;
@@ -230,12 +230,14 @@
     }
   };
 
+  const behind = (off) => ['#topbar', '#main'].forEach((s) => { $(s).inert = off; });
+
   P.close = function (silent) {
     if (!P.active) return;
     saveProgress(true);
     P.active = false; clearTimeout(hideT); clearTimeout(endTimer); clearTimeout(pendingTimer);
     v.pause(); v.removeAttribute('src'); v.load();
-    root.hidden = true; root.classList.remove('hide-ui');
+    root.hidden = true; root.classList.remove('hide-ui'); behind(false);
     if (!$('#modalRoot').firstChild) document.body.classList.remove('noscroll');
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch { /* ignore */ } }
     document.title = 'LocalFlix'; m = null; d = null;
@@ -430,7 +432,7 @@
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (cues[mid][0] <= t) { idx = mid; lo = mid + 1; } else hi = mid - 1; }
     let txt = '';
     for (let i = idx; i >= 0 && i > idx - 3; i--) if (cues[i][1] > t) txt = cues[i][2] + (txt ? '\n' + txt : '');
-    if (box._txt === txt) return;
+    if (box._txt === txt && (!txt || box.firstChild)) return;
     box._txt = txt; box.innerHTML = '';
     if (txt) { const s = document.createElement('span'); s.textContent = txt; box.appendChild(s); }
   }
@@ -638,6 +640,8 @@
       return true;
     }
     showUI();
+    // Enter or Space on a button reached by keyboard or remote presses that button.
+    if ((k === 'Enter' || k === ' ') && tgt.closest && tgt.closest('button') && tgt.matches(':focus-visible')) return true;
     if (menuView && (inMenu || /^Arrow/.test(k))) {
       const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[k];
       if (dir) {

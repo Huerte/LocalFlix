@@ -17,7 +17,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -41,6 +40,7 @@ class PostersActivity : Activity() {
     private val base get() = "http://127.0.0.1:${ServerService.State.port}"
 
     private var movies = JSONArray()
+    private var loaded = false
     private var query = ""
     private var picking: JSONObject? = null
     private var order: List<JSONObject> = emptyList()   // the list the user tapped from, so swiping walks through it
@@ -82,7 +82,7 @@ class PostersActivity : Activity() {
         content.animate().translationX(0f).setDuration(180).start()
     }
 
-    override fun onDestroy() { pool.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { main.removeCallbacksAndMessages(null); pool.shutdownNow(); super.onDestroy() }
 
     @Deprecated("Fine for this screen")
     override fun onBackPressed() { if (picking != null) { picking = null; showList() } else super.onBackPressed() }
@@ -99,26 +99,61 @@ class PostersActivity : Activity() {
         return stream.bufferedReader().use { it.readText() }
     }
 
-    private fun image(url: String, into: ImageView) {
+    private fun image(url: String, into: PosterView) {
         into.tag = url
-        cache.get(url)?.let { into.setImageBitmap(it); return }
+        cache.get(url)?.let { into.loading = false; into.setImageBitmap(it); return }
         into.setImageDrawable(null)
+        into.loading = true
         io {
-            val c = URL(if (url.startsWith("http")) url else base + url).openConnection() as HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "LocalFlixServer/0.1")
-            val bytes = c.inputStream.use { it.readBytes() }
-            val opts = BitmapFactory.Options().apply { inSampleSize = 1 }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.let { bmp ->
-                cache.put(url, bmp)
-                ui { if (into.tag == url) into.setImageBitmap(bmp) }
-            }
+            val bmp = runCatching { download(url) }.getOrNull()
+            if (bmp != null) cache.put(url, bmp)
+            ui { if (into.tag == url) { into.loading = false; into.setImageBitmap(bmp) } }
         }
+    }
+
+    private fun download(url: String): Bitmap? {
+        val c = URL(if (url.startsWith("http")) url else base + url).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "LocalFlixServer/0.1")
+        val bytes = c.inputStream.use { it.readBytes() }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
     // ------------------------------------------------------------------ list of movies
     private fun loadMovies() {
         showList()
-        io { val a = JSONArray(request("/api/movies")); ui { movies = a; showList() } }
+        io { val a = runCatching { JSONArray(request("/api/movies")) }.getOrDefault(JSONArray()); ui { movies = a; loaded = true; if (picking == null) showList() } }
+    }
+
+    /** Posters the server is still making keep their skeleton. This looks again every few seconds and fills them in when ready. */
+    private val waitForPosters = object : Runnable {
+        override fun run() {
+            if (waiting.isEmpty()) return
+            io {
+                val fresh = runCatching { JSONArray(request("/api/movies")) }.getOrNull()
+                ui {
+                    if (fresh != null) {
+                        movies = fresh
+                        for (i in 0 until fresh.length()) {
+                            val m = fresh.getJSONObject(i)
+                            if (m.optString("poster") == "pending") continue
+                            waiting.remove(m.getString("id"))?.let { showPoster(m, it) }
+                        }
+                    }
+                    main.removeCallbacks(this)
+                    main.postDelayed(this, 2500)
+                }
+            }
+        }
+    }
+    private val waiting = HashMap<String, PosterView>()   // cards whose poster is still being made
+
+    private fun showPoster(m: JSONObject, into: PosterView) {
+        val id = m.getString("id")
+        when (m.optString("poster")) {
+            "pending" -> { into.loading = true; waiting[id] = into; main.removeCallbacks(waitForPosters); main.postDelayed(waitForPosters, 2500) }
+            "none" -> into.loading = false
+            else -> image(posterUrl(m, 300), into)
+        }
     }
 
     private fun showList() {
@@ -141,11 +176,12 @@ class PostersActivity : Activity() {
 
     private fun fillList() {
         listBox.removeAllViews()
+        waiting.clear()
         val q = query.trim().lowercase(Locale.ROOT)
         val shown = (0 until movies.length()).map { movies.getJSONObject(it) }.filter { q.isEmpty() || it.optString("title").lowercase(Locale.ROOT).contains(q) }
         order = shown
         if (shown.isEmpty()) {
-            listBox.addView(ui.text(if (movies.length() == 0) "No movies yet." else "No match.", 15f, ui.color(R.color.muted)).apply { setPadding(ui.dp(8), ui.dp(24), 0, 0) })
+            listBox.addView(ui.text(if (!loaded) "" else if (movies.length() == 0) "No movies yet." else "No match.", 15f, ui.color(R.color.muted)).apply { setPadding(ui.dp(8), ui.dp(24), 0, 0) })
             return
         }
         for (chunk in shown.chunked(3)) {
@@ -162,21 +198,15 @@ class PostersActivity : Activity() {
 
     private fun card(m: JSONObject): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6)); isClickable = true }
-        val img = poster(ui.dp(0))
-        box.addView(img, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0).also { box.post { it.height = (box.width * 1.5f).toInt() - ui.dp(12); img.layoutParams = it } })
-        image(posterUrl(m, 300), img)
+        val img = poster()
+        box.addView(img, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        showPoster(m, img)
         box.addView(ui.text(m.optString("title"), 13f, ui.color(R.color.text)).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, ui.dp(6), 0, 0) })
         box.setOnClickListener { picking = m; showPicker() }
         return box
     }
 
-    private fun poster(@Suppress("UNUSED_PARAMETER") h: Int) = ImageView(this).apply {
-        scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
-        background = GradientDrawable().apply { setColor(ui.color(R.color.surface2)); cornerRadius = ui.dp(10).toFloat() }
-        outlineProvider = object : android.view.ViewOutlineProvider() {
-            override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, ui.dp(10).toFloat())
-        }
-    }
+    private fun poster() = PosterView(this, ui.dp(8).toFloat())
 
     private fun field(hint: String, value: String) = EditText(this).apply {
         setText(value); this.hint = hint; setSingleLine(); setTextColor(ui.color(R.color.text)); setHintTextColor(ui.color(R.color.muted)); textSize = 16f
@@ -188,18 +218,18 @@ class PostersActivity : Activity() {
     // ------------------------------------------------------------------ choosing one picture
     private lateinit var matchesBox: LinearLayout
     private lateinit var framesBox: LinearLayout
-    private lateinit var hero: ImageView
+    private lateinit var hero: PosterView
 
     private fun showPicker() {
         val m = picking ?: return
         val id = m.getString("id")
         content.removeAllViews()
-        content.addView(ui.topBar(m.optString("title"), back = { picking = null; showList() }))
+        content.addView(ui.topBar(m.optString("title"), back = { onBackPressed() }))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(16), 0, ui.dp(16), ui.dp(32)) }
         content.addView(ScrollView(this).apply { addView(col) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        hero = poster(0)
-        col.addView(hero, LinearLayout.LayoutParams(ui.dp(150), ui.dp(225)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ui.dp(14) })
+        hero = poster()
+        col.addView(hero, LinearLayout.LayoutParams(ui.dp(150), ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ui.dp(14) })
         image(posterUrl(m, 450), hero)
         val at = order.indexOfFirst { it.optString("id") == id } + 1
         col.addView(ui.text("Tap a picture to use it", 15f, ui.color(R.color.text)).apply { gravity = Gravity.CENTER })
@@ -213,21 +243,26 @@ class PostersActivity : Activity() {
 
         col.addView(ui.text("From the internet", 13f, ui.color(R.color.muted), medium = true).apply { setPadding(0, ui.dp(24), 0, ui.dp(8)) })
         val q = field("Movie name", m.optString("title"))
-        col.addView(q)
         q.setOnEditorActionListener { _, _, _ -> search(id, q.text.toString()); true }
-        col.addView(ui.outline("Search") { search(id, q.text.toString()) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ui.dp(8) })
+        val find = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, ui.dp(8)) }
+        find.addView(q, LinearLayout.LayoutParams(0, ui.dp(48), 1f).apply { rightMargin = ui.dp(8) })
+        find.addView(ui.outline("Search") { search(id, q.text.toString()) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.dp(48)))
+        col.addView(find)
         matchesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(matchesBox)
+        col.addView(matchesBox, wide())
 
         col.addView(ui.text("From the movie", 13f, ui.color(R.color.muted), medium = true).apply { setPadding(0, ui.dp(24), 0, ui.dp(8)) })
         framesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(framesBox)
+        col.addView(framesBox, wide())
 
         search(id, "")
         frames(id)
     }
 
-    private fun note(box: LinearLayout, t: String) { box.removeAllViews(); box.addView(ui.text(t, 14f, ui.color(R.color.muted)).apply { setPadding(0, ui.dp(10), 0, ui.dp(4)) }) }
+    /** Grid cells have 4 dp of space around them; this lets their pictures line up with the fields above. */
+    private fun wide() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = -ui.dp(4); rightMargin = -ui.dp(4) }
+
+    private fun note(box: LinearLayout, t: String) { box.removeAllViews(); box.addView(ui.text(t, 14f, ui.color(R.color.muted)).apply { setPadding(ui.dp(4), ui.dp(8), 0, ui.dp(4)) }) }
 
     private fun search(id: String, q: String) {
         note(matchesBox, "Searching...")
@@ -266,9 +301,9 @@ class PostersActivity : Activity() {
             for (i in 0 until 3) {
                 val it = chunk.getOrNull(i)
                 if (it == null) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)); continue }
-                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(3), ui.dp(4), ui.dp(3), ui.dp(4)); isClickable = true }
-                val img = poster(0)
-                cell.addView(img, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0).also { lp -> cell.post { lp.height = (cell.width * 1.5f).toInt() - ui.dp(8); img.layoutParams = lp } })
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)); isClickable = true }
+                val img = poster()
+                cell.addView(img, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 image(thumb(it), img)
                 label(it).takeIf { l -> l.isNotBlank() }?.let { l -> cell.addView(ui.text(l, 11f, ui.color(R.color.muted)).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, ui.dp(4), 0, 0) }) }
                 cell.setOnClickListener { _ -> pick(it) }

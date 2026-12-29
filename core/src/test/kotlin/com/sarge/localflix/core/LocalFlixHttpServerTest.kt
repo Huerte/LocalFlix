@@ -32,6 +32,27 @@ import java.net.URL
 import java.nio.file.Files
 
 class LocalFlixHttpServerTest {
+    /** A POST body the server leaves unread would be glued onto the next request of a reused connection. */
+    @Test
+    fun rescanWithBodyKeepsConnectionUsable() {
+        java.net.Socket("127.0.0.1", port).use { socket ->
+            socket.soTimeout = 5000
+            val out = socket.getOutputStream()
+            val input = socket.getInputStream()
+            fun exchange(request: String): String {
+                out.write(request.toByteArray())
+                out.flush()
+                val head = StringBuilder()
+                while (!head.endsWith("\r\n\r\n")) head.append(input.read().also { assertTrue(it >= 0) }.toChar())
+                val length = Regex("(?i)content-length: (\\d+)").find(head)!!.groupValues[1].toInt()
+                repeat(length) { input.read() }
+                return head.lineSequence().first()
+            }
+            assertTrue(exchange("POST /api/rescan HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}").contains("200"))
+            assertTrue(exchange("GET /api/ping HTTP/1.1\r\nHost: x\r\n\r\n").contains("200"))
+        }
+    }
+
     private lateinit var tempDir: File
     private lateinit var moviesDir: File
     private lateinit var dataDir: File

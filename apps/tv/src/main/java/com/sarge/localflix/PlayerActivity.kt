@@ -1,5 +1,6 @@
 package com.sarge.localflix
 
+import com.sarge.localflix.presentation.view.useFocusInk
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -48,7 +49,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
+import com.sarge.localflix.data.subtitle.OnlineSubtitleRepositoryImpl
 import com.sarge.localflix.databinding.ActivityPlayerBinding
+import com.sarge.localflix.presentation.dialog.OnlineSubtitleOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -115,6 +118,8 @@ class PlayerActivity : FragmentActivity() {
     private var cues: List<Cue> = emptyList()
     private var cuesFor = -2
     private var cueJob: Job? = null
+    private val onlineSubRepo by lazy { OnlineSubtitleRepositoryImpl() }
+    private val localFallbackCues = HashMap<String, List<Cue>>()
     private var subSizePct = 100           // subtitle size in percent (Settings menu)
     private var subPosPct = 8              // distance of the subtitles from the bottom edge, in % of the screen height
     private var subColor = Color.WHITE
@@ -166,6 +171,7 @@ class PlayerActivity : FragmentActivity() {
             subChoice = subs.indexOfFirst { it.label == want }.let { if (it >= 0) it else 0 }
         }
         updateCcButton()
+        refreshAudioButtonVisibility()
 
         speed = prefs.getFloat(KEY_SPEED, 1f)
         subSizePct = prefs.getInt(KEY_SUB_SIZE, 100)
@@ -440,11 +446,28 @@ class PlayerActivity : FragmentActivity() {
             "Try again", { startPlayback(pos, transcoding) }, "Close", { finishWithResult(null) }) { finishWithResult(null) }
     }
 
+    private fun exoAudioEntries(): List<Pair<Tracks.Group, Int>> {
+        val out = ArrayList<Pair<Tracks.Group, Int>>()
+        player?.currentTracks?.groups
+            ?.filter { it.type == C.TRACK_TYPE_AUDIO }
+            ?.forEach { g ->
+                for (i in 0 until g.length) out.add(g to i)
+            }
+        return out
+    }
+
+    private fun refreshAudioButtonVisibility() {
+        val totalAudioTracks = maxOf(req.audio.size, exoAudioEntries().size)
+        val shouldShow = totalAudioTracks > 1
+        if (!shouldShow && b.bAudio.isFocused) {
+            b.bSubs.requestFocus()
+        }
+        b.bAudio.visibility = if (shouldShow) View.VISIBLE else View.GONE
+    }
+
     /** Looks for tracks the TV cannot decode (e.g. only an unsupported audio track) and applies the subtitle choice. */
     private fun onTracks(tracks: Tracks) {
-        // Toggle Audio button visibility depending on track count
-        val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        b.bAudio.visibility = if (audioGroups.size <= 1) View.GONE else View.VISIBLE
+        refreshAudioButtonVisibility()
 
         if (transcoding) return
         fun unsupported(type: Int): Boolean {
@@ -698,6 +721,7 @@ class PlayerActivity : FragmentActivity() {
         if (!transcoding) applySubtitle()
         b.subText.visibility = View.GONE
         updateCcButton()
+        refreshAudioButtonVisibility()
     }
 
     private fun updateCcButton() {
@@ -725,30 +749,41 @@ class PlayerActivity : FragmentActivity() {
         appliedSub = subChoice
     }
 
-    /** Transcode mode: download the cue list of the chosen track (the .vtt url without ".vtt" is the JSON one). */
+    /** Transcode mode or online fallback: load the cue list of the chosen track. */
     private fun loadCuesIfNeeded(force: Boolean = false) {
-        if (subChoice < 0) { cueJob?.cancel(); cues = emptyList(); cuesFor = -1; return }
+        if (subChoice < 0 || subChoice >= subs.size) { cueJob?.cancel(); cues = emptyList(); cuesFor = -1; return }
         if ((!force && !ownCues()) || cuesFor == subChoice) return
         cueJob?.cancel()
+        val chosen = subs[subChoice]
+        val memFallback = localFallbackCues[chosen.url]
+        if (chosen.url.startsWith("local://") && memFallback != null) {
+            cues = memFallback
+            cuesFor = subChoice
+            return
+        }
         cues = emptyList()
         cuesFor = subChoice
-        val url = subs[subChoice].url.removeSuffix(".vtt")
+        val url = chosen.url.removeSuffix(".vtt")
         cueJob = lifecycleScope.launch {
             try {
-                // Embedded subtitles are extracted by ffmpeg on the server, which can take a while.
                 cues = withContext(Dispatchers.IO) { parseCues(Http.getText(url, 4000, 130_000)) }
             } catch (e: Exception) {
-                cuesFor = -2
-                showMsg("Could not load that subtitle.")
+                if (memFallback != null && memFallback.isNotEmpty()) {
+                    cues = memFallback
+                } else {
+                    cuesFor = -2
+                    showMsg("Could not load that subtitle.")
+                }
             }
         }
     }
 
     /**
      * True when we draw the subtitle lines ourselves: converted stream, a sync offset is set, or the track was
-     * picked with "Browse subtitle files" (ExoPlayer only knows the tracks that were side-loaded at start).
+     * added dynamically after playback started (library browser or OpenSubtitles download).
      */
-    private fun ownCues() = transcoding || subOffsetMs != 0L || subChoice >= req.subtitles.size
+    private fun ownCues() = transcoding || subOffsetMs != 0L || subChoice >= req.subtitles.size ||
+        (subChoice in subs.indices && localFallbackCues.containsKey(subs[subChoice].url))
 
     /** Subtitle sync. Positive = subtitles later (delay), negative = earlier. Saved per movie. */
     private fun applyOffset(ms: Long) {
@@ -801,11 +836,50 @@ class PlayerActivity : FragmentActivity() {
         items.add(MenuEntry("Off", subChoice < 0) { selectSubtitle(-1) })
         subs.forEachIndexed { i, s -> items.add(MenuEntry(s.label, subChoice == i) { selectSubtitle(i) }) }
         items.add(MenuEntry("Add subtitles", false, header = true) {})
-        items.add(MenuEntry("Browse subtitle files", false, keep = true, tail = true) { openSubtitleBrowser() })
+        items.add(MenuEntry("Search online (OpenSubtitles)", false, tail = true) { openOnlineSubtitleSearch() })
+        items.add(MenuEntry("Server subtitle folder", false, keep = true, tail = true) { openSubtitleBrowser() })
         items.add(MenuEntry("Customize", false, header = true) {})
         items.add(MenuEntry("Appearance and timing", false, keep = true, tail = true,
             sub = "Size $subSizePct%  ·  Delay " + offsetText(subOffsetMs)) { openAppearanceMenu() })
         openMenu("Subtitles", items, b.bSubs)
+    }
+
+    private fun openOnlineSubtitleSearch() {
+        val wasPlaying = player?.playWhenReady == true
+        player?.pause()
+        OnlineSubtitleOverlay.show(
+            activity = this,
+            scope = lifecycleScope,
+            repository = onlineSubRepo,
+            serverBaseUrl = serverBase(),
+            movieId = req.id,
+            initialQuery = req.title,
+            movieYear = req.year.takeIf { it > 0 },
+            onSubtitleInstalled = { res ->
+                val track = res.track ?: SubTrack(
+                    label = res.displayLabel,
+                    lang = "",
+                    url = "local://online_${System.currentTimeMillis()}",
+                )
+                if (res.fallbackCues.isNotEmpty()) {
+                    localFallbackCues[track.url] = res.fallbackCues
+                }
+                var idx = subs.indexOfFirst { it.url == track.url }
+                if (idx < 0) {
+                    subs.add(track)
+                    idx = subs.lastIndex
+                }
+                cuesFor = -2
+                selectSubtitle(idx)
+                showMsg("CC: ${track.label}")
+            },
+            onDismissed = {
+                if (wasPlaying && !isFinishing && !isDestroyed) {
+                    player?.play()
+                }
+                if (controlsOn) b.bSubs.requestFocus()
+            },
+        )
     }
 
     // ── press-and-hold buttons (+ / -) ─────────────────────────────────────────
@@ -867,7 +941,7 @@ class PlayerActivity : FragmentActivity() {
         isAllCaps = false
         gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-        setTextColor(Color.WHITE)
+        useFocusInk()
         setBackgroundResource(R.drawable.bg_step)
         stateListAnimator = null
         minWidth = 0; minHeight = 0; minimumWidth = dp(56); minimumHeight = dp(48)
@@ -898,16 +972,29 @@ class PlayerActivity : FragmentActivity() {
         return minus
     }
 
+    /** A colour dot. The remote's position is a white ring with a gap around it; the chosen colour has a dark centre. */
     private fun swatchBackground(color: Int): android.graphics.drawable.Drawable {
-        fun oval(stroke: Int?) = android.graphics.drawable.GradientDrawable().apply {
+        fun oval(fill: Int, ring: Int? = null) = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(color)
-            if (stroke != null) setStroke(dp(3), stroke)
+            setColor(fill)
+            if (ring != null) setStroke(dp(3), ring)
         }
+        fun swatch(focused: Boolean, chosen: Boolean): android.graphics.drawable.Drawable {
+            val dot = oval(color)
+            val frame = oval(Color.TRANSPARENT, if (focused) Color.WHITE else null)
+            val layers = if (chosen) arrayOf(frame, dot, oval(ContextCompat.getColor(this, R.color.bg))) else arrayOf(frame, dot)
+            return android.graphics.drawable.LayerDrawable(layers).apply {
+                setLayerInset(1, dp(6), dp(6), dp(6), dp(6))
+                if (chosen) setLayerInset(2, dp(15), dp(15), dp(15), dp(15))
+            }
+        }
+        val focus = android.R.attr.state_focused
+        val chosen = android.R.attr.state_selected
         return android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_focused), oval(Color.WHITE))
-            addState(intArrayOf(android.R.attr.state_selected), oval(0xFFE50914.toInt()))
-            addState(intArrayOf(), oval(null))
+            addState(intArrayOf(focus, chosen), swatch(focused = true, chosen = true))
+            addState(intArrayOf(focus), swatch(focused = true, chosen = false))
+            addState(intArrayOf(chosen), swatch(focused = false, chosen = true))
+            addState(intArrayOf(), swatch(focused = false, chosen = false))
         }
     }
 
@@ -975,7 +1062,12 @@ class PlayerActivity : FragmentActivity() {
     private var browseJob: Job? = null
     private var browseSearchRun: Runnable? = null
 
-    private fun serverBase(): String { val u = java.net.URI(req.streamUrl); return "${u.scheme}://${u.authority}" }
+    private fun serverBase(): String = try {
+        val u = java.net.URI(req.streamUrl)
+        "${u.scheme}://${u.authority}"
+    } catch (e: Exception) {
+        ""
+    }
 
     private fun menuNote(text: String) = TextView(this).apply {
         this.text = text; setTextColor(ContextCompat.getColor(this@PlayerActivity, R.color.muted)); textSize = 17f; setPadding(dp(8), dp(10), dp(8), dp(10))
@@ -1076,23 +1168,54 @@ class PlayerActivity : FragmentActivity() {
     private fun openAudioMenu() {
         val items = ArrayList<MenuEntry>()
         val exo = player
-        if (transcoding) {
-            // The converted stream carries one audio track; choosing another restarts the conversion with that track.
+        val exoTracks = exoAudioEntries()
+        val useProbedList = transcoding || (req.audio.size > exoTracks.size && req.ffmpeg)
+
+        if (useProbedList && req.audio.isNotEmpty()) {
             req.audio.forEach { a ->
                 val detail = listOf(a.codec.uppercase(), channelsText(a.channels)).filter { it.isNotEmpty() }.joinToString("  ·  ")
-                items.add(MenuEntry(a.label + if (detail.isNotEmpty()) "   ($detail)" else "", a.n == audioIdx) {
-                    if (a.n != audioIdx) { audioIdx = a.n; startPlayback(logicalPos(), true); showMsg("Audio track changed.") }
+                val isCurrent = if (transcoding) {
+                    a.n == audioIdx
+                } else {
+                    val selectedIdx = exoTracks.indexOfFirst { (g, i) -> g.isTrackSelected(i) }.coerceAtLeast(0)
+                    a.n == selectedIdx
+                }
+                items.add(MenuEntry(a.label + if (detail.isNotEmpty()) "   ($detail)" else "", isCurrent) {
+                    if (!isCurrent) {
+                        audioIdx = a.n
+                        if (!transcoding) copyVideoTranscode = true
+                        startPlayback(logicalPos(), true)
+                        showMsg("Audio: ${a.label}")
+                    }
                 })
             }
         } else if (exo != null) {
-            // Direct mode: the audio tracks ExoPlayer found in the file.
-            exo.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.forEachIndexed { n, g ->
-                val f = g.getTrackFormat(0)
-                val name = f.label ?: f.language?.let { Locale(it).displayLanguage } ?: "Track ${n + 1}"
-                val detail = listOf((f.sampleMimeType ?: "").substringAfter('/').uppercase(), channelsText(f.channelCount)).filter { it.isNotEmpty() }.joinToString("  ·  ")
-                items.add(MenuEntry(name + if (detail.isNotEmpty()) "   ($detail)" else "", g.isSelected) {
-                    exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
-                        .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
+            exoTracks.forEachIndexed { idx, (g, trackIndex) ->
+                val f = g.getTrackFormat(trackIndex)
+                val probed = req.audio.getOrNull(idx)
+                val name = f.label
+                    ?: f.language?.let { Locale(it).getDisplayLanguage(Locale.ENGLISH).takeIf { s -> s.isNotBlank() } }
+                    ?: probed?.label
+                    ?: "Track ${idx + 1}"
+                val codecStr = (f.sampleMimeType ?: "").substringAfter('/').uppercase().ifEmpty { probed?.codec?.uppercase().orEmpty() }
+                val chCount = if (f.channelCount > 0) f.channelCount else (probed?.channels ?: 0)
+                val detail = listOf(codecStr, channelsText(chCount)).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                val selected = g.isTrackSelected(trackIndex)
+                items.add(MenuEntry(name + if (detail.isNotEmpty()) "   ($detail)" else "", selected) {
+                    if (g.isTrackSupported(trackIndex)) {
+                        audioIdx = idx
+                        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+                            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, trackIndex))
+                            .build()
+                        showMsg("Audio: $name")
+                    } else if (req.ffmpeg) {
+                        audioIdx = idx
+                        copyVideoTranscode = true
+                        startPlayback(logicalPos(), true)
+                        showMsg("Audio: $name")
+                    } else {
+                        showMsg("Track format unsupported on this TV")
+                    }
                 })
             }
         }
@@ -1157,7 +1280,7 @@ class PlayerActivity : FragmentActivity() {
         isAllCaps = false
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-        setTextColor(if (checked) ContextCompat.getColor(this@PlayerActivity, R.color.white) else 0xCCFFFFFF.toInt())
+        useFocusInk(tintIcon = false)
         setBackgroundResource(R.drawable.bg_menu_item)
         stateListAnimator = null
         minimumHeight = dp(50)
@@ -1168,7 +1291,6 @@ class PlayerActivity : FragmentActivity() {
     private fun applyCheck(btn: Button, on: Boolean) {
         btn.setCompoundDrawablesRelativeWithIntrinsicBounds(if (on) R.drawable.ic_check_red else R.drawable.ic_check_blank, 0, 0, 0)
         btn.compoundDrawablePadding = dp(16)
-        btn.setTextColor(if (on) ContextCompat.getColor(this, R.color.white) else 0xCCFFFFFF.toInt())
     }
 
     /** Clears the panel for new content. Used by every screen inside it. */
@@ -1447,6 +1569,8 @@ class PlayerActivity : FragmentActivity() {
         // Controls visible
         if (down && (isDir || isOk)) scheduleHide()
         val f = currentFocus
+        // Controls up but nothing focused (opened by a seek): the first press lands on Play.
+        if (f == null && (isDir || isOk)) { if (down) b.bPlay.requestFocus(); return true }
         if (f === b.seekBar) {
             if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 if (down) seekStep(if (k == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, e.repeatCount) else seekReleased()
@@ -1457,8 +1581,26 @@ class PlayerActivity : FragmentActivity() {
         } else if (f === b.btnBack) {
             if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_DPAD_UP) return true
             if (isOk && e.repeatCount > 0) return true               // a held OK must not close the player twice
-        } else if (f != null && k == KeyEvent.KEYCODE_DPAD_DOWN) {
-            return true                                              // button row is the bottom: nothing below
+        } else if (f != null) {
+            val bottomControls = listOf<View>(b.bBack10, b.bPlay, b.bFwd10, b.bSubs, b.bAudio, b.bAspect, b.bSet)
+                .filter { it.visibility == View.VISIBLE }
+            val idx = bottomControls.indexOf(f)
+            if (idx >= 0) {
+                when (k) {
+                    KeyEvent.KEYCODE_DPAD_DOWN -> return true
+                    KeyEvent.KEYCODE_DPAD_UP -> { if (down) b.seekBar.requestFocus(); return true }
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (down && idx > 0) bottomControls[idx - 1].requestFocus()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (down && idx < bottomControls.lastIndex) bottomControls[idx + 1].requestFocus()
+                        return true
+                    }
+                }
+            } else if (k == KeyEvent.KEYCODE_DPAD_DOWN) {
+                return true
+            }
         }
         return super.dispatchKeyEvent(e)
     }

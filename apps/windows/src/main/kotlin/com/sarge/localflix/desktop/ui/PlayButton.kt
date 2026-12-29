@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -56,7 +55,6 @@ fun BeatingPlayButton(size: Dp, onClick: () -> Unit, label: String = "Start shar
             .size(size)
             .scale(press)
             .hoverable(interaction)
-            .focusable(interactionSource = interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .semantics { contentDescription = label }
             .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),

@@ -13,8 +13,11 @@ The LocalFlix TV app is a native Android TV app with a Netflix-style layout. It 
 
 ```
 opensubtitles.key=YOUR_KEY
+opensubtitles.releaseKey=KEY_FOR_BUILDS_YOU_SHARE
 subsource.key=YOUR_KEY
 ```
+
+A build you give to others needs `-PpublicBuild` (for example `.\gradlew.bat :tv:assembleRelease -PpublicBuild`). It carries the release key instead of yours. Anyone can read the keys inside an app.
 
 This guide is for **Android TV** and **Google TV**. Many Sony, TCL, Hisense, Philips and Xiaomi TVs use one of these, and so do the Chromecast with Google TV and the Nvidia Shield. Samsung and LG TVs do **not**. For those, use the TV browser. If you are not sure, look for the Google Play Store on your TV.
 

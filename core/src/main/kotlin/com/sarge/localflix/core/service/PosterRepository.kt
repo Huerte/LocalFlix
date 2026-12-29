@@ -39,6 +39,9 @@ class PosterRepository(
     private val queue = LinkedBlockingQueue<MovieItem>()
     private val durations = ConcurrentHashMap<String, Double>()
     @Volatile private var tmdbPausedUntil = 0L
+    private val pickLeft = java.util.concurrent.atomic.AtomicInteger()
+    @Volatile private var picked = 0
+    @Volatile private var unmatched = 0
 
     init {
         customIds.addAll(initialCustomIds)
@@ -96,6 +99,44 @@ class PosterRepository(
         if (f.isFile) return "ready" to (f.lastModified() / 1000)
         return if (movie.id in queued) "pending" to 0L else "none" to 0L
     }
+
+    /** How far "find posters for all movies" is: still to do, posters changed, movies with no match. */
+    fun pickAllStatus(): Triple<Int, Int, Int> = Triple(pickLeft.get(), picked, unmatched)
+
+    /**
+     * Looks every movie up online and uses the closest match's poster, in the background. Posters chosen by hand stay
+     * unless [replaceChosen] is set; a movie with no match keeps what it has either way.
+     * Returns how many movies will be looked up; 0 when a run is already going or there is nothing to do.
+     */
+    @Synchronized
+    fun pickAll(movies: List<MovieItem>, replaceChosen: Boolean = false): Int {
+        if (pickLeft.get() > 0) return 0
+        val chosenBefore = customIds.toSet()
+        val todo = if (replaceChosen) movies else movies.filter { it.id !in chosenBefore }
+        picked = 0
+        unmatched = 0
+        if (todo.isEmpty()) return 0
+        pickLeft.set(todo.size)
+        Thread({
+            for (m in todo) {
+                val ok = runCatching {
+                    val hit = OnlinePosterClient.closest(m.title, m.year, tmdbKey()) ?: return@runCatching false
+                    // Saved as a chosen poster, so a later refresh does not swap it back for a frame of the video.
+                    // A poster picked by hand while this was running always wins.
+                    if ((m.id in customIds && m.id !in chosenBefore) || !setImage(m.id, OnlinePosterClient.downloadImage(hit.full), byHand = true)) return@runCatching false
+                    setOverview(m.id, hit.overview)
+                    setGenres(m.id, hit.genres)
+                    true
+                }.getOrDefault(false)
+                if (ok) picked++ else unmatched++
+                pickLeft.decrementAndGet()
+            }
+        }, "localflix-pick-all").apply { isDaemon = true; start() }
+        return todo.size
+    }
+
+    /** How many of these movies have a chosen poster. */
+    fun chosenCount(movies: List<MovieItem>): Int = movies.count { it.id in customIds }
 
     fun schedule(movies: List<MovieItem>, refresh: Boolean = false) {
         for (m in movies) {

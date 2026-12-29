@@ -728,3 +728,11 @@ html.lftv .ph.shim,html.lftv .skel{animation:breathe 1.3s ease-in-out infinite a
   .pmenu{right:8px;bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   .player:not(.hide-ui) .cues{bottom:calc(var(--cue-bottom,8%) + 128px)}
 }
+
+/* online subtitle search, in the player menu and the side panel */
+.os-form{display:flex;flex-direction:column}
+.os-row{display:flex;gap:4px;align-items:center;padding-right:4px}
+.os-row .os-lang{flex:1;min-width:0}
+.os-lang option{background:#181a20;color:#fff}
+.os-msg{font-size:.85rem;color:var(--muted);padding:6px 10px}
+.os-msg:empty{display:none}

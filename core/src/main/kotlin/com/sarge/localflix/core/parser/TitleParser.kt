@@ -33,6 +33,24 @@ object TitleParser {
 
     private fun isUpper(s: String) = s.any { it.isUpperCase() } && s.none { it.isLowerCase() }
 
+    // Tags people put after a title that are not part of it. A bare language name is only dropped when it cannot be part
+    // of a real title, so "Johnny English" and "The French Connection" stay whole.
+    private val TRAILING_TAG = Regex(
+        "[\\s\\-\\[\\(]+((tagalog|filipino|pinoy|english|hindi|korean|japanese|spanish|french|chinese|thai)[\\s\\-]*(dubbed|dub|subbed|sub|subs|audio|version)" +
+            "|tagalog|pinoy|dubbed|dual[\\s\\-]*audio|eng[\\s\\-]*subs?|full[\\s\\-]*movie)[\\]\\)\\s]*$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** The title to send to an online search: the movie's title without tags such as "Tagalog Dubbed" at the end. */
+    fun searchTitle(title: String): String {
+        var t = title.trim()
+        while (true) {
+            val next = TRAILING_TAG.replace(t, "").trim()
+            if (next.isEmpty() || next == t) return t
+            t = next
+        }
+    }
+
     fun parse(stem: String): Pair<String, Int?> {
         var s = BRACKET.replace(stem) { bracket(it.value) }
         s = SPACES.replace(SEPS.replace(s, " "), " ").trim()

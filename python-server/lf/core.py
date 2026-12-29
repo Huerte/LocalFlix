@@ -34,6 +34,8 @@ class Config:
         "port": 8080,
         "open_browser": True,        # open the library in the browser when the server starts
         "remote_admin": False,       # let other devices change folder settings in the web page
+        "opensubtitles_key": "",     # online subtitle search; see lf/online_subs.py
+        "subsource_key": "",
         "tmdb_key": "",              # optional free TMDB key: more poster choices, plus genres and descriptions
     }
 

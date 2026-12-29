@@ -15,7 +15,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file, send_from
 
 from .core import ROOT, SUB_EXTS, VERSION, Library, SubtitleIndex, cfg, parse_subtitles, to_vtt, track_label
 from .media import NOWIN, Media
-from . import online
+from . import online, online_subs
 from .posters import Posters
 
 DISCOVERY_PORT = 50505
@@ -207,7 +207,7 @@ def create_app():
         return jsonify({"name": "LocalFlix", "version": VERSION, "count": len(movies),
                         "movies_dir": cfg.movies_dir if is_local() else "", "movies_dir_ok": os.path.isdir(cfg.movies_dir),
                         "subtitle_files": len(subs.entries), "ffmpeg": media.available,
-                        "admin": is_local() or cfg.allow_remote_admin, "poster_picker": True,
+                        "admin": is_local() or cfg.allow_remote_admin, "poster_picker": True, "online_subtitles": any(online_subs.keys(cfg)),
                         "poster_pending": posters.pending_count()})
 
     @app.route("/api/movies")
@@ -445,6 +445,38 @@ def create_app():
         out.sort(key=lambda e: e["name"].lower())
         return jsonify(out[:300])
 
+    def tracks_of(m):
+        idx = {}
+        return [{"id": e["id"], "label": track_label(e, idx), "ext": e["ext"], "lang": e["lang"], "name": e["name"]}
+                for e in subs.match(m)]
+
+    @app.route("/api/subtitle-online/<mid>", methods=["GET", "POST"])
+    def sub_online(mid):
+        m = lib.get(mid)
+        if not m:
+            return jsonify({"error": "Unknown movie."}), 400
+        if not any(online_subs.keys(cfg)):
+            return jsonify({"error": "This server has no subtitle service key."}), 400
+        if request.method == "POST":
+            body = request.get_json(silent=True) or {}
+            try:
+                name, data = online_subs.download(cfg, str(body.get("provider")), str(body.get("id")),
+                                                  str(body.get("release") or ""), str(body.get("lang") or ""))
+                d = os.path.join(cfg.data_dir, "uploaded_subs", mid)
+                os.makedirs(d, exist_ok=True)
+                with open(os.path.join(d, name), "wb") as f:
+                    f.write(data)
+            except Exception as e:
+                return jsonify({"error": str(e) or "Download failed."}), 500
+            lib.scan(force=True)
+            return jsonify({"saved": name, "tracks": tracks_of(m)})
+        q = (request.args.get("q") or "").strip()
+        lang = request.args.get("lang") or "en"
+        if not re.fullmatch(r"[a-z]{2,3}", lang):
+            lang = "en"
+        results, failed = online_subs.search(cfg, q or online.search_title(m["title"]), None if q else m["year"], lang)
+        return jsonify({"results": results, "failed": failed})
+
     @app.route("/api/subtitle-upload/<mid>", methods=["POST"])
     def sub_upload(mid):
         m = lib.get(mid)
@@ -458,9 +490,6 @@ def create_app():
         os.makedirs(d, exist_ok=True)
         f.save(os.path.join(d, name))
         lib.scan(force=True)
-        idx = {}
-        tracks = [{"id": e["id"], "label": track_label(e, idx), "ext": e["ext"], "lang": e["lang"], "name": e["name"]}
-                  for e in subs.match(m)]
-        return jsonify({"tracks": tracks})
+        return jsonify({"tracks": tracks_of(m)})
 
     return app

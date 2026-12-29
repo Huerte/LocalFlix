@@ -91,7 +91,13 @@ More: [Windows setup](docs/setup-guide.md) · [library](docs/library.md) · [sub
 
 Made by [Huerte](https://github.com/Huerte). If LocalFlix is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/huerte).
 
-Poster data: IMDb search suggestions and the TMDB API. This product uses the TMDB API but is not endorsed or certified by TMDB.
+Thanks to these services and projects:
+
+- **Subtitles:** [OpenSubtitles.com](https://www.opensubtitles.com) and [SubSource.net](https://subsource.net)
+- **Posters and movie details:** [TMDB](https://www.themoviedb.org) and IMDb search suggestions. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- **Video conversion:** [FFmpeg](https://ffmpeg.org)
+
+Every library used, with its licence, is listed in [NOTICE.md](NOTICE.md).
 
 ## License
 

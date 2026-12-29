@@ -41,3 +41,27 @@ def generateVersion = tasks.register('generateVersion') {
     }
 }
 sourceSets.main.kotlin.srcDir(generateVersion)
+
+// The subtitle keys for the phone and Windows servers, the same ones and the same rule as the TV app: a build to share
+// (-PpublicBuild) carries only the release OpenSubtitles key, never your own.
+def subtitleKeysDir = layout.buildDirectory.dir("generated/subtitle-keys")
+def generateSubtitleKeys = tasks.register('generateSubtitleKeys') {
+    def local = new Properties()
+    def f = rootProject.file("local.properties")
+    if (f.isFile()) f.withInputStream { local.load(it) }
+    def os = (project.hasProperty("publicBuild") ? local.getProperty("opensubtitles.releaseKey")
+        : local.getProperty("opensubtitles.key") ?: local.getProperty("opensubtitles.releaseKey")) ?: ""
+    def ss = local.getProperty("subsource.key") ?: ""
+    inputs.property 'os', os
+    inputs.property 'ss', ss
+    outputs.dir subtitleKeysDir
+    doLast {
+        def p = new Properties()
+        p.setProperty("opensubtitles", os.trim())
+        p.setProperty("subsource", ss.trim())
+        def out = subtitleKeysDir.get().file("localflix-subtitles.properties").asFile
+        out.parentFile.mkdirs()
+        out.withOutputStream { p.store(it, null) }
+    }
+}
+sourceSets.main.resources.srcDir(generateSubtitleKeys)

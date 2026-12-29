@@ -39,7 +39,34 @@ def download_image(link):
     return _get(link, max_bytes=8 * 1024 * 1024)
 
 
+# Tags people put after a title that are not part of it. A bare language name is only dropped when it cannot be part of
+# a real title, so "Johnny English" and "The French Connection" stay whole.
+TRAILING_TAG = re.compile(
+    r"[\s\-\[\(]+((tagalog|filipino|pinoy|english|hindi|korean|japanese|spanish|french|chinese|thai)[\s\-]*(dubbed|dub|subbed|sub|subs|audio|version)"
+    r"|tagalog|pinoy|dubbed|dual[\s\-]*audio|eng[\s\-]*subs?|full[\s\-]*movie)[\]\)\s]*$", re.IGNORECASE)
+
+
+def search_title(title):
+    """The title to send to an online search, without tags such as "Tagalog Dubbed" at the end."""
+    t = (title or "").strip()
+    while True:
+        cut = TRAILING_TAG.sub("", t).strip()
+        if not cut or cut == t:
+            return t
+        t = cut
+
+
 def search(title, year, tmdb_key):
+    """Returns (candidates, error). Tags are dropped, then words from the end (never below two) until something is found."""
+    words = search_title(title).split()
+    while True:
+        found, error = _search_once(" ".join(words), year, tmdb_key)
+        if found or error or len(words) <= 2:
+            return found, error
+        words = words[:-1]
+
+
+def _search_once(title, year, tmdb_key):
     """Returns (candidates, error). A candidate is {src, label, thumb, full, overview, genres}."""
     out, error = [], None
     if tmdb_key and tmdb_key.strip():
@@ -78,7 +105,7 @@ def _search_imdb(title, year):
 
 def best_tmdb(title, year, key):
     """First TMDB match with a poster. Raises when TMDB cannot be reached, returns None when there is no match."""
-    found = _search_tmdb(title, year, (key or "").strip())
+    found = _search_tmdb(search_title(title), year, (key or "").strip())
     return found[0] if found else None
 
 

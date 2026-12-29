@@ -4,8 +4,10 @@ import com.sarge.localflix.core.domain.Cue
 import com.sarge.localflix.core.domain.ServerConfigPort
 import com.sarge.localflix.core.domain.TranscoderPort
 import com.sarge.localflix.core.parser.Subtitles
+import com.sarge.localflix.core.parser.TitleParser
 import com.sarge.localflix.core.service.LibraryCatalog
 import com.sarge.localflix.core.service.OnlinePosterClient
+import com.sarge.localflix.core.service.OnlineSubtitleClient
 import com.sarge.localflix.core.service.PosterRepository
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.IHTTPSession
@@ -27,7 +29,38 @@ internal class PosterAndSubtitleRoutes(
     private val cueCache: ConcurrentHashMap<String, List<Cue>>,
     private val isAdmin: (IHTTPSession) -> Boolean,
     private val readJsonBody: (IHTTPSession) -> JSONObject,
+    private val online: OnlineSubtitleClient = OnlineSubtitleClient(),
 ) {
+    val onlineSubtitlesReady: Boolean get() = online.isConfigured
+
+    /** GET searches the online subtitle services; POST downloads one and keeps it with the movie. */
+    fun onlineSubtitles(mid: String, s: IHTTPSession): Response {
+        val m = catalog.get(mid) ?: return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "Unknown movie."))
+        if (!online.isConfigured) return json(Response.Status.BAD_REQUEST, JSONObject().put("error", "This server has no subtitle service key."))
+        if (s.method == NanoHTTPD.Method.POST) {
+            val body = readJsonBody(s)
+            return try {
+                val (name, bytes) = online.download(
+                    body.optString("provider"), body.optString("id"), body.optString("release"), body.optString("lang"),
+                )
+                catalog.saveUpload(mid, name, bytes)
+                cueCache.clear()
+                json(Response.Status.OK, JSONObject().put("saved", name).put("tracks", HttpSerializers.tracksJson(m, catalog)))
+            } catch (e: Exception) {
+                json(Response.Status.INTERNAL_ERROR, JSONObject().put("error", e.message ?: "Download failed."))
+            }
+        }
+        val query = s.parameters["q"]?.firstOrNull()?.trim().orEmpty()
+        val lang = s.parameters["lang"]?.firstOrNull()?.takeIf { it.matches(Regex("[a-z]{2,3}")) } ?: "en"
+        val found = online.search(query.ifEmpty { TitleParser.searchTitle(m.title) }, if (query.isEmpty()) m.year else null, lang)
+        val hits = JSONArray()
+        found.hits.forEach {
+            hits.put(JSONObject().put("provider", it.provider).put("id", it.id).put("release", it.release).put("lang", it.lang)
+                .put("label", it.label).put("downloads", it.downloads).put("hi", it.hearingImpaired))
+        }
+        return json(Response.Status.OK, JSONObject().put("results", hits).put("failed", JSONArray(found.failed)))
+    }
+
 
     fun servePoster(rawId: String, s: IHTTPSession): Response {
         val id = rawId.replace(Regex("[^0-9a-f]"), "")

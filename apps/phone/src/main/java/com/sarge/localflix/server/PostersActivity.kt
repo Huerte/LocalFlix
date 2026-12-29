@@ -32,6 +32,8 @@ import java.util.concurrent.Executors
  * Change posters without leaving the app. Pick a movie, then pick a picture: matches from the internet,
  * frames from the movie itself, or a picture from this phone. It talks to the server on this phone.
  */
+private const val PICK_ALL = "Find posters for all movies"
+
 class PostersActivity : Activity() {
     private lateinit var ui: Ui
     private val main = Handler(Looper.getMainLooper())
@@ -167,12 +169,71 @@ class PostersActivity : Activity() {
             })
         }
         content.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(ui.dp(16), 0, ui.dp(16), ui.dp(8)) })
+        pickButton = ui.outline(PICK_ALL) { askPickAll() }
+        content.addView(pickButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(ui.dp(16), 0, ui.dp(16), ui.dp(12)) })
         listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(24)) }
         content.addView(ScrollView(this).apply { addView(listBox) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         fillList()
     }
 
     private lateinit var listBox: LinearLayout
+
+    // ------------------------------------------------------------------ find posters for every movie
+    private var pickButton: TextView? = null
+    private var picking_all = false
+
+    /** Asks first when some movies already have a chosen poster. */
+    private fun askPickAll() {
+        if (picking_all) return
+        io {
+            val chosen = runCatching { JSONObject(request("/api/auto-posters")).optInt("chosen") }.getOrDefault(0)
+            ui {
+                if (chosen == 0) pickAll(false)
+                else android.app.AlertDialog.Builder(this)
+                    .setTitle("Replace chosen posters?")
+                    .setMessage("$chosen of your movies already have a chosen poster. Replacing them cannot be undone.")
+                    .setPositiveButton("Keep them") { _, _ -> pickAll(false) }
+                    .setNegativeButton("Replace all") { _, _ -> pickAll(true) }
+                    .setNeutralButton("Cancel", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun pickAll(replace: Boolean) {
+        if (picking_all) return
+        picking_all = true
+        pickButton?.text = "Looking online..."
+        io {
+            val started = runCatching { JSONObject(request("/api/auto-posters" + if (replace) "?replace=1" else "", "POST", ByteArray(0))) }.getOrNull()
+            ui {
+                if (started == null || (started.optInt("queued") == 0 && started.optInt("left") == 0)) {
+                    picking_all = false; pickButton?.text = PICK_ALL
+                    Toast.makeText(this, if (started == null) "Could not start. Is sharing on?" else "Nothing to change: every movie already has a chosen poster.", Toast.LENGTH_LONG).show()
+                } else main.postDelayed(pickProgress, 1000)
+            }
+        }
+    }
+
+    private val pickProgress: Runnable = object : Runnable {
+        override fun run() {
+            io {
+                val s = runCatching { JSONObject(request("/api/auto-posters")) }.getOrNull()
+                ui {
+                    val left = s?.optInt("left") ?: 0
+                    if (s != null && left > 0) {
+                        pickButton?.text = "Looking online... $left left"
+                        main.postDelayed(this, 1500)
+                        return@ui
+                    }
+                    picking_all = false; pickButton?.text = PICK_ALL
+                    if (s != null) Toast.makeText(this@PostersActivity, "${s.optInt("found")} posters found, ${s.optInt("missed")} without a match.", Toast.LENGTH_LONG).show()
+                    version.clear()
+                    if (picking == null) loadMovies()
+                }
+            }
+        }
+    }
 
     private fun fillList() {
         listBox.removeAllViews()

@@ -52,7 +52,7 @@ class SettingsActivity : Activity() {
         list.addView(ui.sectionLabel("About"))
         val coffee = ui.row("Buy me a coffee", "Support LocalFlix on Ko-fi", icon = R.drawable.ic_coffee, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.KOFI) }.view
         val source = ui.row("Made by Huerte", "Open source on GitHub", icon = R.drawable.ic_code, trailing = ui.icon(R.drawable.ic_external)) { Links.open(this, Links.GITHUB) }.view
-        val about = ui.row("LocalFlix Server $VERSION", "Posters from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Includes FFmpeg (ffmpeg.org, GPL) to convert videos a TV cannot play.", icon = R.drawable.ic_info).view
+        val about = ui.row("LocalFlix Server $VERSION", "Subtitles from OpenSubtitles.com and SubSource.net. Posters and movie details from IMDb and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Includes FFmpeg (ffmpeg.org, GPL) to convert videos a TV cannot play. Every library used is listed in NOTICE.md on GitHub.", icon = R.drawable.ic_info).view
         list.addView(ui.card(coffee, source, about))
         list.addView(android.view.View(this), LinearLayout.LayoutParams(1, ui.dp(24)))
 

@@ -56,6 +56,8 @@ You need two things: something that **keeps the movies** (a Windows PC or an And
 **On a Windows PC or laptop**
 
 1. Download [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) and open it. Read the license, choose where to install, and click **Next** until it finishes. (Windows may say it does not know the publisher. Click **More info**, then **Run anyway**.)
+
+   No installation wanted? Download [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip), unzip it and run `LocalFlix.exe`. The license is in `LICENSE.txt` inside.
 2. Open LocalFlix from the Start menu. Pick your movies folder, then click the red Play button. (`ffmpeg` is built in, and LocalFlix stays quietly in your system tray while you watch.)
 
 *(Prefer the Python command-line server for Linux or macOS? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) instead. On a PC managed by an office or school, ask for the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) version.)*

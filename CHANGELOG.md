@@ -4,6 +4,9 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+- Online subtitle search and download in the web page, the same as in the TV app: **Search online** in the player and **Get CC** on a movie's page. Works with the Windows app, the phone app and the Python server (the Python server needs your own keys, or `OPENSUBTITLES_KEY` / `SUBSOURCE_KEY`)
+
 ## [3.0.0] - 2026-12-29
 
 ### Added

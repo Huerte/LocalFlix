@@ -10,7 +10,7 @@
 #   LocalFlix-TV.apk       the Android TV app
 #   LocalFlix-Server.zip   the Python CLI server (Linux, macOS, or Termux)
 #
-# Subtitle keys for the TV app, as repository secrets. Without them online subtitle search has no key.
+# Subtitle keys for the TV, phone and Windows apps, as repository secrets. Without them online subtitle search has no key.
 #   OPENSUBTITLES_KEY   a key made for the public app, not your own
 #   SUBSOURCE_KEY
 #
@@ -150,10 +150,17 @@ jobs:
           if (-not $ffDir) { throw "Real ffmpeg.exe not found" }
           echo "LOCALFLIX_FFMPEG_DIR=$ffDir" >> $env:GITHUB_ENV
 
+      - name: Add the subtitle keys
+        shell: pwsh
+        env:
+          OPENSUBTITLES_KEY: ${{ secrets.OPENSUBTITLES_KEY }}
+          SUBSOURCE_KEY: ${{ secrets.SUBSOURCE_KEY }}
+        run: Set-Content local.properties "opensubtitles.releaseKey=$env:OPENSUBTITLES_KEY`nsubsource.key=$env:SUBSOURCE_KEY"
+
       - name: Build Windows MSI installer
         shell: pwsh
         run: |
-          .\gradlew.bat :windows:packageExe :windows:packageMsi --no-daemon
+          .\gradlew.bat :windows:packageExe :windows:packageMsi -PpublicBuild --no-daemon
           $exe = Get-ChildItem "apps/windows/build/compose/binaries/main/exe/*.exe" | Select-Object -First 1
           Copy-Item $exe.FullName "LocalFlix-Windows-Setup.exe" -Force
           $msi = Get-ChildItem "apps/windows/build/compose/binaries/main/msi/*.msi" | Select-Object -First 1
@@ -162,7 +169,7 @@ jobs:
       - name: Build portable zip
         shell: pwsh
         run: |
-          .\gradlew.bat :windows:createDistributable --no-daemon
+          .\gradlew.bat :windows:createDistributable -PpublicBuild --no-daemon
           $app = "apps/windows/build/compose/binaries/main/app/LocalFlix"
           Copy-Item "apps/windows/build/installer/LICENSE.txt" "$app/LICENSE.txt"
           Compress-Archive -Path $app -DestinationPath "LocalFlix-Windows-Portable.zip" -Force

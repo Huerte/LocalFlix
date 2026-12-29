@@ -602,6 +602,62 @@
     }
   }
 
+  /* ---- online subtitles (same sources as the TV app; the server searches and saves) ---- */
+  const SUB_LANGS = [['en', 'English'], ['tl', 'Tagalog'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['it', 'Italian'],
+    ['pt', 'Portuguese'], ['id', 'Indonesian'], ['ja', 'Japanese'], ['ko', 'Korean'], ['zh', 'Chinese'], ['ar', 'Arabic'], ['hi', 'Hindi']];
+  // Draws the search box and results into `box`. onSaved gets { saved, tracks } once a subtitle is stored with the movie.
+  LF.mountSubSearch = function (box, movie, onSaved) {
+    const chosen = LF.store.get('lf.sublang', 'en');
+    box.innerHTML = '<form class="os-form"><input class="pm-search os-q" type="search" aria-label="Movie title to search for" autocomplete="off">' +
+      '<div class="os-row"><select class="pm-search os-lang" aria-label="Subtitle language">' +
+      SUB_LANGS.map((l) => `<option value="${l[0]}"${l[0] === chosen ? ' selected' : ''}>${l[1]}</option>`).join('') +
+      '</select><button class="btn" type="submit">Search</button></div></form><div class="os-msg" role="status"></div><div class="os-list"></div>';
+    const form = $('.os-form', box), q = $('.os-q', box), lang = $('.os-lang', box), msg = $('.os-msg', box), list = $('.os-list', box);
+    let run = 0, busy = false;
+    q.value = movie.title;
+    lang.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };   // arrows belong to the list, not the player
+    const search = async () => {
+      const mine = ++run, text = q.value.trim();
+      LF.store.set('lf.sublang', lang.value);
+      list.innerHTML = ''; msg.textContent = 'Searching...';
+      try {
+        const own = text && text !== movie.title ? '&q=' + encodeURIComponent(text) : '';   // the server adds the year itself
+        const r = await LF.api('/api/subtitle-online/' + movie.id + '?lang=' + lang.value + own);
+        if (mine !== run) return;
+        const failed = (r.failed || []).length ? r.failed.join(' and ') + ' did not answer.' : '';
+        msg.textContent = r.results.length ? failed : (failed || 'No subtitles found. Try another title or language.');
+        list.innerHTML = r.results.map((h, i) => `<button class="pm-i" type="button" data-i="${i}"><span class="tx"><span>${esc(h.release)}</span><small>${esc([h.label, h.provider, h.downloads ? h.downloads + ' downloads' : '', h.hi ? 'For the deaf and hard of hearing' : ''].filter(Boolean).join('  ·  '))}</small></span></button>`).join('');
+        list.onclick = async (e) => {
+          const b = e.target.closest('[data-i]'); if (!b || busy) return;
+          const hit = r.results[+b.dataset.i];
+          busy = true; msg.textContent = 'Downloading...';
+          try {
+            const saved = await LF.api('/api/subtitle-online/' + movie.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(hit) });
+            msg.textContent = 'Saved with the movie.';
+            onSaved(saved);
+          } catch (err) { msg.textContent = err.message || 'Download failed.'; }
+          busy = false;
+        };
+      } catch (err) { if (mine === run) msg.textContent = err.message || 'Search failed.'; }
+    };
+    form.onsubmit = (e) => { e.preventDefault(); search(); };
+    lang.onchange = search;
+    search();
+  };
+  function showSubSearch(mid) {
+    const m = byId(mid);
+    if (!m) return;
+    const back = () => showDetail(mid);
+    const modal = openModal('<div class="modal side"><h2>Get subtitles</h2><div id="osBox"></div><button type="button" class="fp-i" id="osDone">Done</button></div>', { onClose: back });
+    modal.el._notice = true; modal.el._after = back;
+    LF.mountSubSearch($('#osBox', modal.el), m, async (r) => {
+      LF.toast('Subtitle saved: ' + r.saved);
+      try { await LF.refresh(); } catch { /* shown by LF.api */ }
+    });
+    $('#osDone', modal.el).onclick = () => modal.close();
+    const q = $('.os-q', modal.el); if (q) q.focus({ preventScroll: true });
+  }
+
   /* ---- movie detail ---- */
   function showDetail(mid) {
     const m = byId(mid);
@@ -627,6 +683,7 @@
               return `<a class="btn primary" href="#/watch/${m.id}?t=${Math.floor(p.t)}" id="dPlay"><svg class="ic"><use href="#i-play"/></svg>Resume ${LF.fmtTime(p.t)}</a>
                       <a class="btn ghost" href="#/watch/${m.id}?t=0" id="dStart">Start over</a>`;
             })()}
+            ${LF.info && LF.info.online_subtitles ? '<button class="btn" type="button" id="dCc"><svg class="ic"><use href="#i-cc"/></svg>Get CC</button>' : ''}
             ${LF.info && LF.info.admin && LF.info.poster_picker ? '<button class="btn" type="button" id="dPoster">Choose poster</button>' : ''}
           </div>
           <div id="dSubs" style="margin-top:16px;color:var(--muted);font-size:.93rem">${m.subs ? `${m.subs} subtitle file${m.subs > 1 ? 's' : ''} available` : ''}</div>
@@ -637,6 +694,8 @@
     settleImages(modal.el);
     const pkBtn = $('#dPoster', modal.el);
     if (pkBtn) pkBtn.onclick = () => showPosterPicker(mid);
+    const ccBtn = $('#dCc', modal.el);
+    if (ccBtn) ccBtn.onclick = () => showSubSearch(mid);
     if (LF.app) {
       // Focus Play immediately (a delayed focus left a gap in which the remote could act on the page behind).
       const pb = $('#dPlay', modal.el);

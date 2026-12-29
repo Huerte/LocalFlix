@@ -479,11 +479,13 @@
       h = head('Subtitles') + mi('Off', { on: !curTrack, act: 'sub:off' });
       tracks.forEach((t, i) => { h += mi(t.label, { on: curTrack === t, act: 'sub:' + i, sub: t.ext + (t.sub && t.ext !== 'Embedded' ? '  ·  ' + t.sub : '') }); });
       if (!tracks.length) h += '<div class="pm-g" style="text-transform:none;letter-spacing:0;font-size:.9rem;color:#c3c8d4;padding:8px 10px">No subtitle was found for this movie.</div>';
-      h += '<div class="pm-g">Add subtitles</div>' + mi('Browse subtitle folder', { act: 'view:browse', tail: 1 }) + mi('Upload from this device', { act: 'sub:upload' }) +
+      h += '<div class="pm-g">Add subtitles</div>' + (LF.info && LF.info.online_subtitles ? mi('Search online', { act: 'view:online', tail: 1, sub: 'OpenSubtitles and SubSource' }) : '') + mi('Browse subtitle folder', { act: 'view:browse', tail: 1 }) + mi('Upload from this device', { act: 'sub:upload' }) +
         '<div class="pm-g">Customize</div>' + mi('Appearance and timing', { act: 'view:style', tail: 1, sub: subOffset ? 'Delay ' + (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's' : '' }) +
         mi('Subtitle sync', { act: 'view:sync', tail: 1, sub: subOffset === 0 ? 'No offset' : (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's' });
     } else if (menuView === 'browse') {
       h = head('Subtitle folder', true) + '<input class="pm-search" id="subQ" type="search" placeholder="Search subtitle files" aria-label="Search subtitle files" autocomplete="off"><div id="subList"></div>';
+    } else if (menuView === 'online') {
+      h = head('Search online', true) + '<div id="osBox"></div>';
     } else if (menuView === 'sync') {
       const offStr = (subOffset > 0 ? '+' : '') + subOffset.toFixed(1) + 's';
       const presets = [-5, -2, -1, -0.5, 0, 0.5, 1, 2, 5];
@@ -532,6 +534,7 @@
         '<div class="pm-g">Up next</div>' + mi('Auto-play next in folder', { on: LF.prefs.autoNext, act: 'autonext:toggle' });
     }
     pm.innerHTML = h; pm.hidden = false;
+    if (menuView === 'online') LF.mountSubSearch($('#osBox'), m, onlineSaved);
     if (menuView === 'browse') {
       loadSubList('');
       const subQ = $('#subQ');
@@ -539,6 +542,7 @@
     }
     if (!keepFocus) {
       if (menuView === 'browse') { const sq = $('#subQ'); if (sq) sq.focus(); }
+      else if (menuView === 'online') { const sq = pm.querySelector('.os-q'); if (sq) sq.focus(); }
       else if (menuView === 'sync') {
         // Focus the active preset chip, or the first nudge button if offset not in presets
         const active = pm.querySelector('.sync-chip.on') || pm.querySelector('.sync-nb');
@@ -548,6 +552,14 @@
         if (f) f.focus();
       }
     }
+  }
+  function onlineSaved(r) {
+    const keep = tracks.filter((x) => x.ext === 'Embedded');
+    tracks = r.tracks.map((t) => ({ id: t.id, label: t.label, lang: t.lang, ext: t.ext, url: '/api/subtitle/' + t.id, sub: t.name })).concat(keep);
+    selectTrack(tracks.find((x) => x.sub === r.saved) || tracks[0], true).then(() => {
+      if (menuView !== 'online') return;
+      menuView = 'subs'; renderMenu();
+    });
   }
   async function loadSubList(q) {
     const box = $('#subList'); if (!box) return;
@@ -563,7 +575,7 @@
   function toggleMenu(mv) { if (menuView === mv) closeMenu(); else { menuView = mv; renderMenu(); showUI(true); } }
   function closeMenu() { menuView = ''; E.pMenu.hidden = true; renderCues(); showUI(); }
   function menuBack() {
-    if (menuView === 'browse' || menuView === 'style' || menuView === 'sync') { menuView = 'subs'; renderMenu(); }
+    if (menuView === 'browse' || menuView === 'online' || menuView === 'style' || menuView === 'sync') { menuView = 'subs'; renderMenu(); }
     else { const prev = menuView; closeMenu(); (prev === 'subs' ? E.bSubs : prev === 'audio' ? E.bAudio : E.bSet).focus(); }
   }
   function onMenuClick(e) {

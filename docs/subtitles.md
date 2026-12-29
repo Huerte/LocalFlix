@@ -56,3 +56,9 @@ Open **Subtitles**, then **Appearance and timing**. You can change:
 4. Choose the file by hand: **Subtitles**, then **Browse subtitle folder**.
 
 More help: [Fixes for common problems](troubleshooting.md).
+
+## Download subtitles online
+
+In the web page, open a movie and press **Get CC**, or in the player press **Subtitles**, then **Search online**. Pick a language and a result. The file is saved with the movie, so the TV and other devices get it too. It needs internet on the server.
+
+The Windows and phone apps from the releases page have keys built in. For the Python server, or a build of your own, set `OPENSUBTITLES_KEY` and `SUBSOURCE_KEY`, or put them in `local.properties` (see [the TV guide](tv-app.md)).

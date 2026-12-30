@@ -66,10 +66,14 @@ More help: [Fixes for common problems](troubleshooting.md).
 
 Choose the subtitle, open the subtitle menu on the TV or in the web page, and pick **Auto-sync to the speech**. The server listens to the whole movie, which takes a minute or two, and saves a new copy of the subtitle that fits, also when scenes were cut. Your own file is not changed.
 
-This needs the Windows app, the phone app, or the Python server with ffmpeg and the sync program. To build that program from the source code, install [Rust](https://rustup.rs) and run `cargo build --release` in the `native` folder.
+This works with the Windows app and the phone app. You do not need to install anything.
+
+*For developers:* the Python server also needs ffmpeg and the sync program. To build it, install [Rust](https://rustup.rs) and run `cargo build --release` in the `native` folder.
 
 ## Download subtitles online
 
 In the web page, open a movie and press **Get CC**, or in the player press **Subtitles**, then **Search online**. Pick a language and a result. The file is saved with the movie, so the TV and other devices get it too. It needs internet on the server.
 
-The Windows and phone apps from the releases page have keys built in. For the Python server, or a build of your own, set `OPENSUBTITLES_KEY` and `SUBSOURCE_KEY`, or put them in `local.properties` (see [the TV guide](tv-app.md)).
+The Windows and phone apps you download are ready to search. You do not need to set up anything.
+
+*For developers:* for the Python server, or a build of your own, set `OPENSUBTITLES_KEY` and `SUBSOURCE_KEY`, or put them in `local.properties` (see [the TV guide](tv-app.md)).

@@ -29,11 +29,17 @@ LocalFlix plays the movies you already have. One device (a Windows PC or an Andr
 
 ## Watch on the TV
 
-A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Subtitles out of step are fixed from the remote: let the server sync them to the speech, or nudge them with up and down while you watch. Movies your TV cannot play are converted on the fly.
+A real TV app, made for the remote. Posters, continue watching, subtitles, audio tracks and a player that remembers where you stopped. Subtitles out of step are fixed from the remote: let the server sync them to the speech, or nudge them with up and down while you watch. If your TV cannot play a movie, LocalFlix changes it while you watch.
+
+<p align="center"><img src="docs/images/tv-home.png" alt="LocalFlix TV app: Home screen" width="860"></p>
+<p align="center">
+  <img src="docs/images/tv-library.png" alt="LocalFlix TV app: Library" width="425">
+  <img src="docs/images/tv-details.png" alt="LocalFlix TV app: a movie's page" width="425">
+</p>
 
 ## Use a phone as the server
 
-No PC needed. Install the phone app, pick your movies folder and tap the red Play button. The TV finds the phone by itself. If the TV cannot play a file, the phone repacks or converts it by itself (ffmpeg is built in). Posters are matched automatically, and you can change any of them from the app.
+No PC needed. Install the phone app, pick your movies folder and tap the red Play button. The TV finds the phone by itself. If the TV cannot play a movie, the phone changes it so it can. There is nothing extra to install. Posters are matched automatically, and you can change any of them from the app.
 
 ## Posters that look right
 
@@ -79,6 +85,8 @@ Every step in plain words, for people who have never done this: [Windows setup g
 2. Open LocalFlix on the TV. Pick a movie and press OK.
 3. In the player: **Left / Right** to skip (hold to scrub), **OK** to pause, **Up** for subtitles, audio and picture size.
 4. Add movies by copying files into the movies folder. Click **Rescan** (or press **F5**) in the Windows app, or open the phone app again, and they show up.
+
+New to this? See [what the words mean](docs/setup-guide.md#words-used-in-these-guides).
 
 More: [Windows setup](docs/setup-guide.md) · [library](docs/library.md) · [subtitles](docs/subtitles.md) · [phone server](docs/phone-server.md) · [start with the TV](docs/tv-autostart.md) · [hotspot](docs/hotspot.md) · [troubleshooting](docs/troubleshooting.md)
 

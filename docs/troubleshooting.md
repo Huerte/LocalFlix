@@ -1,6 +1,6 @@
 # Fixes for common problems
 
-Find the message or problem you see. Then follow the steps under it.
+Find the message or problem you see. Then follow the steps under it. A word you do not know? See [Words used in these guides](setup-guide.md#words-used-in-these-guides).
 
 These fixes are for the **LocalFlix Windows app**. Using the phone app or a hotspot? Use these pages instead:
 
@@ -53,7 +53,7 @@ That is normal unless you turn on **Keep running when the window is closed** in 
 2. The phone or TV must use the **exact same Wi-Fi** as the PC. Not one on a guest network and one on the main network.
 3. Check the firewall. The Home screen, or **Settings**, shows **Windows Firewall**. If it says **Not allowed yet**, click **Allow...** and answer **Yes** to Windows.
 4. Type the address shown on the Home screen in the phone browser. Do not guess the number. It can change.
-5. Turn off **AP isolation** or **client isolation** in the router settings. (Open the router page, for example `http://192.168.1.1`, and look in the Wi-Fi settings.)
+5. Your router may be stopping devices from seeing each other. In the router settings, turn off **AP isolation** (also called **client isolation**). The router settings are a web page, often at `http://192.168.1.1`. Ask someone who knows your router if you are not sure.
 
 ### `ERR_CONNECTION_REFUSED`
 
@@ -84,8 +84,8 @@ The PC may be asleep, or it may have a new address.
 
 1. LocalFlix must be running and sharing.
 2. The TV and the PC must use the same Wi-Fi.
-3. Allow the firewall (see above). The TV app finds the PC with a UDP message that the firewall can block. The rule is called `LocalFlix discovery`.
-4. Type the numbers address in the app by hand and press **Connect**. See [Android TV app](tv-app.md).
+3. Allow the firewall (see above). The firewall can stop the TV app from finding the PC. The rule is called `LocalFlix discovery`.
+4. On the TV, choose **Manual IP**, type the address shown on the PC, and press **Connect**. See [Android TV app](tv-app.md).
 
 ### A movie is in the wrong category
 
@@ -100,7 +100,7 @@ The TV or phone does not understand how this movie is made. The Windows app and 
 1. In the browser player, click the **Playback settings** button (the sliders icon). Under **Playback mode**, choose **Compatibility**.
 2. The TV app tries this by itself: first **Fixing this video for the TV...** (light), then **Converting for this TV...** (heavy). Damaged parts are skipped.
 3. Check **Settings** in LocalFlix. If it says **No ffmpeg: files play as they are**, the converter is missing. Reinstall LocalFlix with the Setup file.
-4. Converting is heavy for the PC. Movies that the TV plays directly (H.264/AAC in MP4 or MKV) are light.
+4. Converting makes the PC work hard. Most MP4 movies do not need it.
 5. If it says **LocalFlix could not read this file**, the file may be damaged, or **locked** by the movie app you downloaded it with (some apps lock downloads so they only play inside that app). LocalFlix cannot open locked files.
 6. Still not working? Change the movie once with **HandBrake** (free, from https://handbrake.fr). Choose the format **H.264 MP4**.
 
@@ -119,7 +119,7 @@ Then click **Rescan** in LocalFlix.
 
 ### The poster is wrong or missing
 
-Open the **Posters** tab, click the movie, and pick another picture, or use a frame from the movie itself. Press **PgDn** and **PgUp** to move to the next or previous movie. Without a [TMDB key](https://www.themoviedb.org/settings/api) (Settings, **Posters**), LocalFlix uses IMDb and the movie itself.
+If many are wrong or missing, click **Find posters for all movies** on the **Posters** tab first. For one movie, open the **Posters** tab, click the movie, and pick another picture, or use a frame from the movie itself. Press **PgDn** and **PgUp** to move to the next or previous movie. Without a [TMDB key](https://www.themoviedb.org/settings/api) (Settings, **Posters**), LocalFlix uses IMDb and the movie itself.
 
 ## Problems with subtitles
 

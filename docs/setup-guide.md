@@ -10,6 +10,22 @@ You do not need to know about computers. Follow the steps in order. The first ti
 >
 > **Used LocalFlix before version 2.3 with Python and PowerShell?** The Windows app replaces that. You do not need Python, pip or ffmpeg any more. See [If you used the old Python server](#if-you-used-the-old-python-server).
 
+## Words used in these guides
+
+| Word | What it means |
+|---|---|
+| **Server** | The PC or phone that keeps your movies and sends them to the other devices. |
+| **Sharing** | LocalFlix is switched on and other devices can watch. |
+| **Browser** | The app you use to open websites, such as Chrome, Safari or **Internet** on a TV. |
+| **Address** | Numbers like `192.168.1.33:8080`. You type them in a browser to reach your server. |
+| **Router** | The box that makes your home Wi-Fi. |
+| **Firewall** | A guard in Windows that stops other devices from connecting until you allow it. |
+| **Tray** | The small icons next to the clock in Windows. |
+| **APK** | An Android app in a single file that you install yourself. |
+| **Subtitles (CC)** | The words shown at the bottom of a movie. |
+| **ffmpeg** | A tool inside LocalFlix that changes a movie so your TV can play it. You do not need to do anything with it. |
+| **TMDB key** | Optional. A free code from the website themoviedb.org that gets you movie descriptions and types (Action, Horror...). |
+
 ## Before you start
 
 ### How LocalFlix works
@@ -87,6 +103,8 @@ Open **Settings**, find **Library**, and click **Another drive or folder**. Use 
 
 LocalFlix finds posters by itself. To choose a different one, open the **Posters** tab (or click **Change posters**), click a movie, and pick a picture. Press **PgDn** and **PgUp** (or **Alt+Right** and **Alt+Left**) to go to the next or previous movie without using the mouse.
 
+To refresh them all at once, click **Find posters for all movies** on the **Posters** tab. Each movie gets the closest match from the internet. Posters you chose yourself are kept, unless you answer **Replace all** when asked.
+
 ## Step 3. Allow the firewall
 
 Windows protects your PC with a firewall. It can stop your phone and TV from reaching LocalFlix. You allow it **one time**.
@@ -160,7 +178,11 @@ LocalFlix already keeps the PC awake while sharing. If your PC still sleeps when
 
 ### Give the PC an address that does not change
 
-Your router can give the PC a new address from time to time. Then the address you saved on a phone stops working. The TV app is not affected, because it finds the PC by itself. For browsers, you can either use `http://localflix.local:8080` on Apple and Windows devices, or ask your router to keep the same address for this PC. Look for **Address Reservation**, **Static DHCP** or **DHCP Binding** in your router's page, and use the PC's **Physical Address** from `ipconfig /all`. Turn off **Random hardware addresses** for your Wi-Fi in Windows Settings so the router sees the same ID each time.
+Your router may give the PC a new address from time to time. Then the address you saved on a phone stops working. You can skip this part if you only use the TV app, because it finds the PC by itself.
+
+- **Easy way:** on Apple and Windows devices, type `http://localflix.local:8080` instead of the numbers.
+- **Or** just read the new address on the Home screen of LocalFlix.
+- **Advanced:** you can set your router to always give this PC the same address. The setting is often called **Address Reservation**. It is different on every router, so ask someone who knows your router, or your internet company.
 
 > Using a phone hotspot? The router steps do not apply. See [Use a phone hotspot](hotspot.md).
 

@@ -25,7 +25,7 @@ A folder called `subtitle` inside your movie folder is found by itself. You can 
 
 ## Groups (categories)
 
-Each group gets its own row on the Home page. It also appears in the **Category** list on the Browse page.
+Each group gets its own row on the Home page. It also appears in the **Filters** panel on the Library page.
 
 A movie's group is its **genre** when LocalFlix knows it, and its **folder** when it does not.
 

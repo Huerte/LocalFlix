@@ -73,7 +73,7 @@ Phones like to stop apps. Do these once, so sharing does not stop in the middle 
 2. Keep the phone plugged in.
 3. On some brands (Xiaomi, Realme, Oppo, Vivo, Huawei, Samsung), also open phone **Settings**, **Apps**, **LocalFlix**, **Battery**, and choose **Unrestricted** (or **No restrictions**). Also allow **Auto-start** if the phone has that switch.
 
-LocalFlix holds a wake lock and a Wi-Fi lock while sharing, so the screen can turn off and the movie keeps playing.
+After these steps you can turn the screen off, and the movie keeps playing.
 
 ## Step 5. Open LocalFlix on another phone, tablet or computer
 
@@ -85,7 +85,7 @@ On iPhone, iPad, Mac or Windows you can also use `http://localflix.local:8080`. 
 
 **Make an icon on an Android phone:** in Chrome, tap the three dots, then **Add to Home screen**.
 
-> **The address changes?** Your router can give the server phone a new address. Read the address again in **Connect another device** before you watch. Or ask the router to keep the same address for this phone (look for **Address Reservation** or **Static DHCP**, and turn off **Random MAC** for your Wi-Fi in the phone settings so the router sees the same ID).
+> **The address changes?** Your router (the box that makes your Wi-Fi) may give the phone a new address. Just read it again in **Connect another device** before you watch.
 
 ## Step 6. Open LocalFlix on a TV
 
@@ -95,7 +95,7 @@ Open **Internet** or **Browser** on the TV and type the numbers address. Do **no
 
 ### Choice 2. The LocalFlix TV app (better)
 
-On an Android TV or Google TV, the LocalFlix app is better. When sharing is on, it finds the server phone by itself. Nothing to type. See [Android TV app](tv-app.md). Sending the TV app to the TV needs a computer once (a friend's is fine). A phone cannot do it.
+On an Android TV or Google TV, the LocalFlix app is better. When sharing is on, it finds the server phone by itself. Nothing to type. See [Android TV app](tv-app.md). To put the app on the TV you need a USB stick and, once, a computer (a friend's is fine).
 
 ## Settings
 
@@ -113,6 +113,8 @@ Tap the gear on the Home screen. The settings are:
 ### Change a poster
 
 Tap the **Posters** tile on the Home screen. Search your movies, tap one, and pick a picture: **From this phone**, **Automatic**, **From the internet**, or **From the movie**. **Swipe left or right** to go to the next or previous movie.
+
+To refresh them all at once, tap **Find posters for all movies** on the **Posters** screen. Each movie gets the closest match from the internet. Posters you chose yourself are kept, unless you choose to replace them.
 
 ## Subtitles
 
@@ -145,7 +147,7 @@ The phone is not on a Wi-Fi network. Join one, or turn on the hotspot. See [Use 
 1. Both devices must use the **exact same Wi-Fi** (not a guest network).
 2. Sharing must be on (the notification **LocalFlix is running** shows).
 3. Read the address again in **Connect another device**. It can change.
-4. Turn off **AP isolation** or **client isolation** in the router settings.
+4. Still nothing? Your router may be stopping devices from seeing each other. In the router settings, turn off **AP isolation** (also called **client isolation**). Ask someone who knows your router if you are not sure.
 
 ### It works for a few minutes, then stops
 

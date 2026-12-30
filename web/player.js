@@ -365,9 +365,14 @@
     const tt = total(); if (!tt || !v.buffered.length) { E.sBuf.style.width = '0'; return; }
     E.sBuf.style.width = Math.min(100, ((tOff + v.buffered.end(v.buffered.length - 1)) / tt) * 100) + '%';
   }
+  function syncCtlHeight() {
+    if (!root || !E.pBottom) return;
+    const h = E.pBottom.offsetHeight;
+    if (h > 0) root.style.setProperty('--ctl-h', (h + 8) + 'px');
+  }
   function showUI(keep) {
     if (E.syncBar && !E.syncBar.hidden) return;      // adjusting the timing: keep the picture clear
-    root.classList.remove('hide-ui'); clearTimeout(hideT);
+    root.classList.remove('hide-ui'); syncCtlHeight(); clearTimeout(hideT);
     if (keep === true) return;
     hideT = setTimeout(() => { if (!v.paused && !menuView && !dragging && !root.contains(document.activeElement && document.activeElement.closest('.pmenu'))) hideUI(); }, 3500);
   }
@@ -442,10 +447,11 @@
   }
   function applySubStyle() {
     const s = LF.prefs.subStyle, box = E && E.cues; if (!box) return;
-    const base = Math.max(18, Math.min(46, root.clientWidth * 0.026));
+    const base = Math.max(16, Math.min(44, Math.min(root.clientWidth * 0.026, root.clientHeight * 0.052)));
     box.style.fontSize = (base * s.size / 100) + 'px'; box.style.color = s.color;
     box.style.setProperty('--cue-bottom', s.pos + '%');
     box.className = 'cues ' + s.bg;
+    syncCtlHeight();
   }
   async function uploadSub(file) {
     if (!/\.(srt|vtt|ass|ssa|sub)$/i.test(file.name)) { toast('Choose an .srt, .vtt, .ass, .ssa or .sub file.'); return; }

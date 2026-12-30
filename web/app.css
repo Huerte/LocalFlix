@@ -314,7 +314,7 @@ body:not(.pointer) .card:focus-visible .poster{box-shadow:var(--ring-card)}
 .player.hide-ui{cursor:none}
 .player video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .player.fill video{object-fit:cover}
-.cues{position:absolute;left:6%;right:6%;bottom:8%;text-align:center;pointer-events:none;z-index:3;transition:bottom .25s}
+.cues{position:absolute;left:6%;right:6%;bottom:max(var(--cue-bottom,8%),20px);max-height:calc(100% - 32px);text-align:center;pointer-events:none;z-index:6;transition:bottom .22s ease-out}
 .cues span{display:inline-block;white-space:pre-wrap;line-height:1.4;font-weight:600;padding:.2em .6em;border-radius:6px;max-width:100%;font-family:var(--font)}
 .cues.outline span{text-shadow:0 0 5px #000,0 0 5px #000,1px 1px 4px #000,-1px -1px 4px #000}
 .cues.box span{background:rgba(0,0,0,.8)}
@@ -334,8 +334,8 @@ body:not(.pointer) .card:focus-visible .poster{box-shadow:var(--ring-card)}
   backdrop-filter:blur(0px);
 }
 .player.hide-ui .p-top,.player.hide-ui .p-bottom,.player.hide-ui .p-shade{opacity:0;pointer-events:none}
-.player.hide-ui .cues{bottom:var(--cue-bottom,8%)}
-.player:not(.hide-ui) .cues{bottom:calc(var(--cue-bottom,8%) + 96px)}
+.player.hide-ui .cues{bottom:max(var(--cue-bottom,8%),20px)}
+.player:not(.hide-ui) .cues{bottom:calc(max(var(--cue-bottom,8%),12px) + var(--ctl-h,128px))}
 .p-row{display:flex;align-items:center;gap:1px;margin-top:6px;padding:4px 0}
 .grow{flex:1}
 .pbtn{
@@ -679,7 +679,7 @@ html.lftv .ph.shim,html.lftv .skel{animation:breathe 1.3s ease-in-out infinite a
   #bPlay{width:48px;height:48px;margin:0}
   .p-row>.pbtn,.p-row>.pbtn.pill{min-width:40px;width:40px;padding:0}
   .pmenu{right:8px;bottom:calc(140px + env(safe-area-inset-bottom,0px))}
-  .player:not(.hide-ui) .cues{bottom:calc(var(--cue-bottom,8%) + 128px)}
+  .player:not(.hide-ui) .cues{bottom:calc(max(var(--cue-bottom,8%),12px) + var(--ctl-h,148px))}
 }
 
 /* online subtitle search, in the player menu and the side panel */

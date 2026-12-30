@@ -17,12 +17,15 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - Web player: Library page with a single Filters panel
 
 ### Changed
+- TV app: **Picture** ratio modes expanded to **Fit**, **Zoom** (crops baked-in 21:9 black bars on 16:9 frames), **Cinema** (116%), **Stretch**, and **4:3**, applied directly to the video surface so every mode visibly resizes the picture.
 - The delay is no longer in **Appearance and timing** (now **Appearance**) or on the web player's **Subtitle sync** screen; both are replaced by **Adjust timing**.
 - TV app redesigned: home, library, details and player screens. Solid white marks only the item the remote is on
 - Web, Windows and phone screens aligned and centred, without focus underlines or side bars
 - Smoother browsing on low-end TVs
 
 ### Fixed
+- TV & web players: subtitles now render in front of the video frame and bottom controls so lower lines are never clipped or hidden in `Fit` mode or non-fullscreen windows.
+- TV app: embedded MKV subtitles (SRT, ASS/SSA, PGS, VobSub) stream directly from the container at zero delay and auto-enable when available unless turned off.
 - TV app: faster server reconnect when switching between phone and PC servers. It now checks every few seconds instead of every 40 seconds, starts searching after two missed pings, and the refresh button searches for another server when the current one stops answering.
 - TV app: **Start Over** begins at 0:00 again instead of continuing from the saved position.
 - TV app: the remote can reach every row of a long player menu, and focused icons stay visible.

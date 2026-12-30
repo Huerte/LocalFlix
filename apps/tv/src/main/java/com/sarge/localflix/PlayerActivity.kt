@@ -44,6 +44,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.common.text.CueGroup
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -114,6 +118,7 @@ class PlayerActivity : FragmentActivity() {
     // Tracks the player offers: the movie's own ones first, then any file picked with "Browse subtitle files".
     private val subs = ArrayList<SubTrack>()
     private var subChoice = -1             // index into subs, -1 = off
+    private var userTurnedSubsOff = false  // true only when the user explicitly chose "Off"
     private var appliedSub = Int.MIN_VALUE // direct mode: what is currently applied to ExoPlayer
     private var cues: List<Cue> = emptyList()
     private var cuesFor = -2
@@ -161,8 +166,9 @@ class PlayerActivity : FragmentActivity() {
         // then continue where the user stopped. On a normal opening the request wins, so "Start Over" (0) stays 0.
         if (savedInstanceState != null) ResumeStore.load(this, req.id)?.let { resumeMs = (it * 1000).toLong() }
         lastPosMs = resumeMs
-        // Subtitles start OFF unless the user turned them on before (then the same track, or the first one).
-        if (prefs.getBoolean(KEY_SUBS_ON, false) && subs.isNotEmpty()) {
+        // Subtitles turn ON automatically when available unless the user explicitly turned them off.
+        userTurnedSubsOff = !prefs.getBoolean(KEY_SUBS_ON, true)
+        if (!userTurnedSubsOff && subs.isNotEmpty()) {
             val want = prefs.getString(KEY_SUB_LABEL, "")
             subChoice = subs.indexOfFirst { it.label == want }.let { if (it >= 0) it else 0 }
         }
@@ -175,7 +181,11 @@ class PlayerActivity : FragmentActivity() {
         subColor = prefs.getInt(KEY_SUB_COLOR, Color.WHITE)
         subBg = prefs.getString(KEY_SUB_BG, "outline") ?: "outline"
         fitMode = prefs.getString(KEY_FIT, "contain") ?: "contain"
-        setFit(fitMode)
+        b.root.clipChildren = true
+        b.root.addOnLayoutChangeListener { _, l, t, r, bot, ol, ot, or2, ob ->
+            if (r - l != or2 - ol || bot - t != ob - ot) applyVideoGeometry()
+        }
+        setFit(fitMode, announce = false)
         subOffsetMs = prefs.getLong(KEY_SUB_OFFSET + req.id, 0L)
 
         // Same title block as the web player: title, then "year · 1080p · MKV".
@@ -186,7 +196,8 @@ class PlayerActivity : FragmentActivity() {
             req.ext.ifEmpty { null }
         ).joinToString("  ·  ")
         b.subTitleText.visibility = if (b.subTitleText.text.isEmpty()) View.GONE else View.VISIBLE
-        b.playerView.subtitleView?.apply {
+        b.playerView.subtitleView?.visibility = View.GONE
+        b.exoSubtitles.apply {
             setApplyEmbeddedStyles(false)
             setStyle(CaptionStyleCompat(Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null))
         }
@@ -313,26 +324,22 @@ class PlayerActivity : FragmentActivity() {
             loadCuesIfNeeded()
         } else {
             offsetMs = 0
-            val side = req.subtitles.mapIndexed { i, s ->
-                MediaItem.SubtitleConfiguration.Builder(Uri.parse(s.url))
-                    .setMimeType(MimeTypes.TEXT_VTT)
-                    .setLabel(s.label)
-                    .setId("sub$i")
-                    .setSelectionFlags(0)
-                    .build()
-            }
-            exo.setMediaItem(MediaItem.Builder().setUri(req.streamUrl).setSubtitleConfigurations(side).build(), positionMs)
-            loadCuesIfNeeded()      // only does something when a subtitle offset is active
+            // Open the raw container directly without side-loading HTTP .vtt tracks into ExoPlayer:
+            // side-loaded .vtt timed out after 8 s on MKV embedded extraction and collided with MKV native tracks.
+            // Native container tracks (SRT, ASS, PGS, VobSub) now stream directly at 0 ms delay via MatroskaExtractor,
+            // while external .srt files load via our 130 s JSON cue fetcher.
+            exo.setMediaItem(MediaItem.fromUri(req.streamUrl), positionMs)
+            loadCuesIfNeeded()
         }
-        // Subtitles off by default; applySubtitle() switches the chosen track on once ExoPlayer lists it.
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
-        appliedSub = -1
+        appliedSub = Int.MIN_VALUE
 
         exo.setPlaybackSpeed(speed)
         exo.addListener(listener)
         exo.playWhenReady = wantPlay
         exo.prepare()
+        applyVideoGeometry()
         updateUi()
     }
 
@@ -344,6 +351,7 @@ class PlayerActivity : FragmentActivity() {
             it.release()
         }
         player = null
+        b.exoSubtitles.setCues(emptyList())
     }
 
     private fun captureState() {
@@ -372,6 +380,12 @@ class PlayerActivity : FragmentActivity() {
         override fun onPlayerError(error: PlaybackException) = onPlayError(error)
 
         override fun onTracksChanged(tracks: Tracks) = onTracks(tracks)
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) = applyVideoGeometry()
+
+        override fun onCues(cueGroup: CueGroup) {
+            b.exoSubtitles.setCues(if (ownCues() || subChoice < 0) emptyList() else cueGroup.cues)
+        }
     }
 
     private fun saveBrief() { lastPosMs = logicalPos() }
@@ -464,6 +478,58 @@ class PlayerActivity : FragmentActivity() {
         b.bAudio.visibility = if (shouldShow) View.VISIBLE else View.GONE
     }
 
+    private fun exoTextEntries(): List<Pair<Tracks.Group, Int>> {
+        val out = ArrayList<Pair<Tracks.Group, Int>>()
+        player?.currentTracks?.groups
+            ?.filter { it.type == C.TRACK_TYPE_TEXT }
+            ?.forEach { g ->
+                for (i in 0 until g.length) {
+                    if (g.isTrackSupported(i)) out.add(g to i)
+                }
+            }
+        return out
+    }
+
+    /** Discovers in-container MKV/MP4 subtitle tracks (including PGS, VobSub, ASS, SRT when unprobed) and auto-selects if enabled. */
+    private fun syncContainerSubtitles() {
+        if (transcoding) return
+        val nativeTracks = exoTextEntries()
+        if (nativeTracks.isEmpty()) return
+
+        val probedEmbeddedCount = subs.count { "/api/embedded-subtitle/" in it.url }
+        nativeTracks.forEachIndexed { idx, (g, trackIdx) ->
+            val exoUrl = "exo://text/$idx"
+            if (subs.any { it.url == exoUrl }) return@forEachIndexed
+            val fmt = g.getTrackFormat(trackIdx)
+            val mime = fmt.sampleMimeType.orEmpty()
+            val isBitmapSub = mime == MimeTypes.APPLICATION_PGS ||
+                mime == MimeTypes.APPLICATION_VOBSUB ||
+                mime == MimeTypes.APPLICATION_DVBSUBS
+            // Add when the server didn't probe embedded tracks (e.g. phone without ffprobe) or when the track is bitmap (PGS/VobSub)
+            if (probedEmbeddedCount == 0 || isBitmapSub || idx >= probedEmbeddedCount) {
+                val lang = fmt.language.orEmpty()
+                val langName = if (lang.isNotBlank()) {
+                    runCatching { Locale(lang).getDisplayLanguage(Locale.ENGLISH) }.getOrNull().orEmpty()
+                } else ""
+                val baseLabel = fmt.label?.takeIf { it.isNotBlank() }
+                    ?: langName.takeIf { it.isNotBlank() }
+                    ?: "Embedded ${idx + 1}"
+                val suffix = when (mime) {
+                    MimeTypes.APPLICATION_PGS -> " (PGS)"
+                    MimeTypes.APPLICATION_VOBSUB -> " (DVD)"
+                    else -> ""
+                }
+                subs.add(SubTrack(baseLabel + suffix, lang, exoUrl))
+            }
+        }
+
+        if (!userTurnedSubsOff && subChoice < 0 && subs.isNotEmpty()) {
+            val want = prefs.getString(KEY_SUB_LABEL, "")
+            subChoice = subs.indexOfFirst { it.label == want }.let { if (it >= 0) it else 0 }
+            updateCcButton()
+        }
+    }
+
     /** Looks for tracks the TV cannot decode (e.g. only an unsupported audio track) and applies the subtitle choice. */
     private fun onTracks(tracks: Tracks) {
         refreshAudioButtonVisibility()
@@ -479,7 +545,9 @@ class PlayerActivity : FragmentActivity() {
             fallbackToTranscode(copyVideo = !unVideo && unAudio)
             return
         }
-        if (appliedSub != subChoice) applySubtitle()
+        syncContainerSubtitles()
+        applySubtitle()
+        loadCuesIfNeeded()
     }
 
     private fun onEnded() {
@@ -714,62 +782,102 @@ class PlayerActivity : FragmentActivity() {
 
     private fun selectSubtitle(index: Int) {
         subChoice = index
+        userTurnedSubsOff = index < 0
         val ed = prefs.edit().putBoolean(KEY_SUBS_ON, index >= 0)
-        if (index >= 0) ed.putString(KEY_SUB_LABEL, subs[index].label)
+        if (index >= 0 && index in subs.indices) ed.putString(KEY_SUB_LABEL, subs[index].label)
         ed.apply()
-        loadCuesIfNeeded()
+        appliedSub = Int.MIN_VALUE
         if (!transcoding) applySubtitle()
-        b.subText.visibility = View.GONE
+        loadCuesIfNeeded()
+        if (index < 0 || !ownCues()) b.subText.visibility = View.GONE
+        if (index < 0 || ownCues()) b.exoSubtitles.setCues(emptyList())
         updateCcButton()
         refreshAudioButtonVisibility()
+        drawCue()
     }
 
     private fun updateCcButton() {
         b.bSubs.text = if (subChoice >= 0) "CC ✓" else "CC"
     }
 
-    /** Direct mode: turn the chosen side-loaded track on/off in ExoPlayer. */
+    /**
+     * Resolves [choice] to an in-container ExoPlayer text/bitmap track when playing directly with 0.0 s offset.
+     * Lets MKV embedded SRT, ASS, PGS, and VobSub tracks appear instantaneously without waiting for server ffmpeg extraction.
+     */
+    private fun nativeExoMatchFor(choice: Int): Pair<Tracks.Group, Int>? {
+        if (transcoding || choice !in subs.indices) return null
+        val s = subs[choice]
+        val nativeList = exoTextEntries()
+        if (nativeList.isEmpty()) return null
+
+        if (s.url.startsWith("exo://text/")) {
+            val idx = s.url.removePrefix("exo://text/").toIntOrNull() ?: return null
+            return nativeList.getOrNull(idx)
+        }
+        if ("/api/embedded-subtitle/" in s.url && subOffsetMs == 0L) {
+            val embeddedSubs = subs.filter { "/api/embedded-subtitle/" in it.url }
+            val ord = embeddedSubs.indexOf(s)
+            val textNative = nativeList.filter { (g, i) ->
+                val mime = g.getTrackFormat(i).sampleMimeType.orEmpty()
+                mime != MimeTypes.APPLICATION_PGS &&
+                    mime != MimeTypes.APPLICATION_VOBSUB &&
+                    mime != MimeTypes.APPLICATION_DVBSUBS
+            }
+            if (ord in textNative.indices) return textNative[ord]
+            if (s.lang.isNotBlank()) {
+                textNative.firstOrNull { (g, i) ->
+                    g.getTrackFormat(i).language.equals(s.lang, ignoreCase = true)
+                }?.let { return it }
+            }
+        }
+        return null
+    }
+
+    /** Direct mode: turn the chosen in-container MKV/MP4 subtitle track on/off in ExoPlayer. */
     private fun applySubtitle() {
         val exo = player ?: return
-        val params = exo.trackSelectionParameters.buildUpon()
-        // With a sync offset we draw the lines ourselves (ExoPlayer cannot shift side-loaded cues), so keep its track off.
-        if (subChoice < 0 || ownCues()) {
+        val match = nativeExoMatchFor(subChoice)
+        val params = exo.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+        if (match == null) {
             params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            b.exoSubtitles.setCues(emptyList())
         } else {
-            // Not listed yet? onTracksChanged calls us again.
-            val g = exo.currentTracks.groups.firstOrNull { grp ->
-                grp.type == C.TRACK_TYPE_TEXT && grp.length > 0 && (
-                    grp.getTrackFormat(0).id == "sub$subChoice" ||
-                    grp.getTrackFormat(0).label == subs[subChoice].label)
-            } ?: return
+            val (group, trackIndex) = match
             params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0))
+                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, trackIndex))
         }
         exo.trackSelectionParameters = params.build()
         appliedSub = subChoice
     }
 
-    /** Transcode mode or online fallback: load the cue list of the chosen track. */
+    /** Loads JSON cues from the server for sidecar .srt files, transcoded streams, or delayed embedded tracks. */
     private fun loadCuesIfNeeded(force: Boolean = false) {
         if (subChoice < 0 || subChoice >= subs.size) { cueJob?.cancel(); cues = emptyList(); cuesFor = -1; return }
         if ((!force && !ownCues()) || cuesFor == subChoice) return
-        cueJob?.cancel()
         val chosen = subs[subChoice]
+        if (chosen.url.startsWith("exo://")) return
+        cueJob?.cancel()
         val memFallback = localFallbackCues[chosen.url]
         if (chosen.url.startsWith("local://") && memFallback != null) {
             cues = memFallback
             cuesFor = subChoice
+            drawCue()
             return
         }
         cues = emptyList()
         cuesFor = subChoice
         val url = chosen.url.removeSuffix(".vtt")
+        if ("/api/embedded-subtitle/" in url) {
+            showMsg("Extracting embedded subtitles...", 3000)
+        }
         cueJob = lifecycleScope.launch {
             try {
                 cues = withContext(Dispatchers.IO) { parseCues(Http.getText(url, 4000, 130_000)) }
+                drawCue()
             } catch (e: Exception) {
                 if (memFallback != null && memFallback.isNotEmpty()) {
                     cues = memFallback
+                    drawCue()
                 } else {
                     cuesFor = -2
                     showMsg("Could not load that subtitle.")
@@ -779,11 +887,10 @@ class PlayerActivity : FragmentActivity() {
     }
 
     /**
-     * True when we draw the subtitle lines ourselves: converted stream, a sync offset is set, or the track was
-     * added dynamically after playback started (library browser or OpenSubtitles download).
+     * True when we draw subtitle lines via our JSON cue overlay (b.subText):
+     * sidecar .srt files, OpenSubtitles downloads, transcoded streams, or delayed embedded tracks.
      */
-    private fun ownCues() = transcoding || subOffsetMs != 0L || subChoice >= req.subtitles.size ||
-        (subChoice in subs.indices && localFallbackCues.containsKey(subs[subChoice].url))
+    private fun ownCues(): Boolean = subChoice in subs.indices && nativeExoMatchFor(subChoice) == null
 
     /** Subtitle sync. Positive = subtitles later (delay), negative = earlier. Saved per movie. */
     private fun applyOffset(ms: Long) {
@@ -1332,38 +1439,112 @@ class PlayerActivity : FragmentActivity() {
             })
         }
         items.add(MenuEntry("Picture", false, header = true) {})
-        items.add(MenuEntry("Fit to screen", fitMode == "contain", keep = true) { setFit("contain"); openSettingsMenu("Fit to screen") })
-        items.add(MenuEntry("Fill screen (crop)", fitMode == "cover", keep = true) { setFit("cover"); openSettingsMenu("Fill screen (crop)") })
-        items.add(MenuEntry("Stretch to fill", fitMode == "fill", keep = true) { setFit("fill"); openSettingsMenu("Stretch to fill") })
+        items.add(MenuEntry("Original Fit", fitMode == "contain", keep = true) { setFit("contain"); openSettingsMenu("Original Fit") })
+        items.add(MenuEntry("Zoom (crop black bars)", fitMode == "cover", keep = true) { setFit("cover"); openSettingsMenu("Zoom (crop black bars)") })
+        items.add(MenuEntry("Cinema 116%", fitMode == "zoom116", keep = true) { setFit("zoom116"); openSettingsMenu("Cinema 116%") })
+        items.add(MenuEntry("Stretch full screen", fitMode == "fill", keep = true) { setFit("fill"); openSettingsMenu("Stretch full screen") })
+        items.add(MenuEntry("Classic 4:3", fitMode == "ratio43", keep = true) { setFit("ratio43"); openSettingsMenu("Classic 4:3") })
         openMenu("Playback", items, b.bSet, focus ?: items.firstOrNull { !it.header && it.checked }?.label)
     }
 
-    private fun setFit(mode: String) {
+    private fun setFit(mode: String, announce: Boolean = true) {
         fitMode = mode
         prefs.edit().putString(KEY_FIT, mode).apply()
-        b.playerView.resizeMode = when (mode) {
-            "cover" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            "fill"  -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-            else    -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-        }
         updateAspectButtonLabel()
+        applyVideoGeometry()
+        if (announce) {
+            val desc = when (mode) {
+                "cover" -> "Picture: Zoom (Crop Bars)"
+                "zoom116" -> "Picture: Cinema 116%"
+                "fill" -> "Picture: Stretch"
+                "ratio43" -> "Picture: 4:3"
+                else -> "Picture: Original Fit"
+            }
+            showMsg(desc, 1800)
+        }
+    }
+
+    /**
+     * Sizes PlayerView's physical SurfaceView bounds so every aspect mode visibly works on all hardware decoders,
+     * including 1920x1080 (16:9) video files that have baked-in 21:9 letterbox black bars.
+     */
+    private fun applyVideoGeometry() {
+        val sw = b.root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val sh = b.root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        if (sw <= 0 || sh <= 0) return
+
+        val screenAr = sw.toFloat() / sh.toFloat()
+        val vs = player?.videoSize
+        val vw = vs?.width ?: 0
+        val vh = vs?.height ?: 0
+        val par = (vs?.pixelWidthHeightRatio ?: 1f).takeIf { it > 0f && !it.isNaN() } ?: 1f
+        val videoAr = if (vw > 0 && vh > 0) (vw * par) / vh.toFloat() else screenAr
+        val isSixteenNineFrame = abs(videoAr - screenAr) <= 0.06f
+
+        val (fitW, fitH) = if (videoAr > screenAr) {
+            sw to (sw / videoAr).roundToInt().coerceAtLeast(1)
+        } else {
+            (sh * videoAr).roundToInt().coerceAtLeast(1) to sh
+        }
+
+        val (targetW, targetH) = when (fitMode) {
+            "cover" -> {
+                if (isSixteenNineFrame) {
+                    // 16:9 encoded frame (often has baked-in 2.39:1 black bars): uniform 1.33x cinema crop
+                    (sw * 1.33f).roundToInt() to (sh * 1.33f).roundToInt()
+                } else if (videoAr > screenAr) {
+                    (sh * videoAr).roundToInt() to sh
+                } else {
+                    sw to (sw / videoAr).roundToInt()
+                }
+            }
+            "zoom116" -> {
+                (fitW * 1.16f).roundToInt() to (fitH * 1.16f).roundToInt()
+            }
+            "fill" -> {
+                if (isSixteenNineFrame) {
+                    // Vertical 1.33x stretch removes baked-in top/bottom black bars without cropping sides
+                    sw to (sh * 1.33f).roundToInt()
+                } else {
+                    sw to sh
+                }
+            }
+            "ratio43" -> {
+                (sh * 4f / 3f).roundToInt() to sh
+            }
+            else -> fitW to fitH
+        }
+
+        b.playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+        val lp = (b.playerView.layoutParams as? android.widget.FrameLayout.LayoutParams)
+            ?: android.widget.FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
+        if (lp.width != targetW || lp.height != targetH || lp.gravity != Gravity.CENTER) {
+            lp.width = targetW
+            lp.height = targetH
+            lp.gravity = Gravity.CENTER
+            b.playerView.layoutParams = lp
+        }
     }
 
     private fun updateAspectButtonLabel() {
         b.bAspect.text = when (fitMode) {
-            "cover" -> "Fill"
-            "fill"  -> "Stretch"
-            else    -> "Fit"
+            "cover" -> "Zoom"
+            "zoom116" -> "Cinema"
+            "fill" -> "Stretch"
+            "ratio43" -> "4:3"
+            else -> "Fit"
         }
     }
 
     private fun cycleAspect() {
         val next = when (fitMode) {
             "contain" -> "cover"
-            "cover"   -> "fill"
-            else      -> "contain"
+            "cover" -> "zoom116"
+            "zoom116" -> "fill"
+            "fill" -> "ratio43"
+            else -> "contain"
         }
-        setFit(next)
+        setFit(next, announce = true)
     }
 
     private fun channelsText(ch: Int) = when { ch <= 0 -> ""; ch == 1 -> "Mono"; ch == 2 -> "Stereo"; ch == 6 -> "5.1"; ch == 8 -> "7.1"; else -> "$ch ch" }
@@ -1540,21 +1721,24 @@ class PlayerActivity : FragmentActivity() {
 
     // ── subtitle look / position ──────────────────────────────────────────────
 
-    /** Size, position, colour and background chosen in "Appearance and timing"; the lines move up while the controls show. */
+    /** Size, position, colour and background chosen in "Appearance"; subtitles sit full-screen in front of controls and never clip to video bounds. */
     private fun applySubtitleLook() {
         val f = subSizePct / 100f
         val bgColor = if (subBg == "box") 0xB3000000.toInt() else Color.TRANSPARENT
         val edge = if (subBg == "outline") CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE
-        val deltaY = -((subPosPct - 8) / 100f * resources.displayMetrics.heightPixels)
-        val ctrlOffset = if (controlsOn) -dp(120).toFloat() else 0f
+        val screenH = resources.displayMetrics.heightPixels.coerceAtLeast(1)
+        val baseFraction = (subPosPct / 100f).coerceIn(0.03f, 0.40f)
+        val ctrlLiftPx = if (controlsOn) dp(156) else 0
+        val effectiveFraction = (baseFraction + ctrlLiftPx.toFloat() / screenH).coerceIn(0.03f, 0.65f)
 
-        b.playerView.subtitleView?.apply {
+        b.playerView.subtitleView?.visibility = View.GONE
+        b.exoSubtitles.apply {
             setStyle(CaptionStyleCompat(subColor, bgColor, Color.TRANSPARENT, edge, Color.BLACK, null))
             setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.15f * f)
-            setBottomPaddingFraction(subPosPct / 100f + if (controlsOn) 0.16f else 0f)
-            translationY = deltaY + ctrlOffset
+            setBottomPaddingFraction(effectiveFraction)
+            translationY = 0f
         }
-        // Converted-stream subtitles (drawn by us) follow the same look.
+        // Converted-stream subtitles (drawn by us) follow the exact same bottom clearance.
         b.subText.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f * f)
             setTextColor(subColor)
@@ -1564,10 +1748,10 @@ class PlayerActivity : FragmentActivity() {
             (layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
                 it.width = android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
                 it.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                it.bottomMargin = resources.displayMetrics.heightPixels * subPosPct / 100
+                it.bottomMargin = (screenH * baseFraction).toInt() + ctrlLiftPx
                 layoutParams = it
             }
-            translationY = ctrlOffset
+            translationY = 0f
         }
     }
 

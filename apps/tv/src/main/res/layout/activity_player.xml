@@ -12,34 +12,16 @@
     android:layout_height="match_parent"
     android:background="@color/black">
 
-    <!-- Video + (direct mode) subtitles. No built-in controller: the controls below are ours. -->
+    <!-- Video surface sized explicitly by applyVideoGeometry() so Fit, Zoom, Cinema, Stretch, and 4:3 work on every video -->
     <androidx.media3.ui.PlayerView
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_gravity="center"
         android:focusable="false"
-        app:resize_mode="fit"
+        app:resize_mode="fill"
         app:show_buffering="never"
         app:use_controller="false" />
-
-    <!-- Subtitles when the stream is converted (transcode mode) -->
-    <TextView
-        android:id="@+id/subText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginStart="96dp"
-        android:layout_marginEnd="96dp"
-        android:layout_marginBottom="48dp"
-        android:gravity="center"
-        android:shadowColor="#000000"
-        android:shadowDx="0"
-        android:shadowDy="0"
-        android:shadowRadius="6"
-        android:textColor="@color/white"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
 
     <ProgressBar
         android:id="@+id/spinner"
@@ -299,6 +281,34 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Full-screen subtitle layers placed IN FRONT of video and controls so Fit/letterbox mode never clips them -->
+    <androidx.media3.ui.SubtitleView
+        android:id="@+id/exoSubtitles"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <TextView
+        android:id="@+id/subText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="96dp"
+        android:layout_marginEnd="96dp"
+        android:layout_marginBottom="48dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="center"
+        android:shadowColor="#000000"
+        android:shadowDx="0"
+        android:shadowDy="0"
+        android:shadowRadius="6"
+        android:textColor="@color/white"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <!-- Short status message, e.g. "Converting for this TV..." -->
     <TextView

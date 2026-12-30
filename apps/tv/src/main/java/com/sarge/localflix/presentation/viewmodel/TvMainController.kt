@@ -133,30 +133,62 @@ class TvMainController(
         }
     }
 
+    /**
+     * Cheap liveness ping every few seconds (the old loop only looked every 40 s, which is why a dead server
+     * took so long to notice). Two misses in a row means the server is gone: show the banner and hunt for a new one.
+     * A server that still answers is never replaced, so a flaky ping cannot make the TV flip between servers.
+     */
     private fun startBackgroundPoll() {
         pollJob?.cancel()
         pollJob = scope.launch {
+            var misses = 0
+            var sinceFullRefreshMs = 0L
             while (true) {
-                val cur = _state.value
-                val delayMs = when {
-                    cur.isOfflineBannerVisible -> 4500L
-                    (cur.serverInfo?.posterPendingCount ?: 0) > 0 -> 4000L
-                    else -> 40_000L
-                }
-                delay(delayMs)
+                val offline = _state.value.isOfflineBannerVisible
+                val waitMs = if (offline || misses > 0) 3_000L else 6_000L
+                delay(waitMs)
+                sinceFullRefreshMs += waitMs
                 val url = _state.value.serverUrl
                 if (url.isEmpty()) continue
-                if (_state.value.isOfflineBannerVisible) {
-                    val found = serverRepo.findActiveServer()
-                    if (found != null) {
-                        serverRepo.saveServerUrl(found.url)
-                        _state.update { it.copy(serverUrl = found.url, serverLabel = found.displayName) }
+
+                if (serverRepo.verifyServer(url)) {
+                    misses = 0
+                    val pendingPosters = (_state.value.serverInfo?.posterPendingCount ?: 0) > 0
+                    val due = if (pendingPosters) 4_000L else 40_000L
+                    if (_state.value.isOfflineBannerVisible || sinceFullRefreshMs >= due) {
+                        sinceFullRefreshMs = 0L
                         refreshLibrary(silent = true)
                     }
                 } else {
-                    refreshLibrary(silent = true)
+                    misses++
+                    if (misses >= 2) {
+                        _state.update { it.copy(isOfflineBannerVisible = true) }
+                        if (rediscoverServer()) {
+                            misses = 0
+                            sinceFullRefreshMs = 0L
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    private var rediscovering = false
+
+    /**
+     * Looks for a server again (saved address, Wi-Fi broadcast, port sweep) and moves to it when one answers.
+     * Returns true when the TV is now talking to a working server. Safe to call from the poll and the refresh button.
+     */
+    private suspend fun rediscoverServer(): Boolean {
+        if (rediscovering) return false
+        rediscovering = true
+        try {
+            val found = serverRepo.findActiveServer() ?: return false
+            serverRepo.saveServerUrl(found.url)
+            _state.update { it.copy(serverUrl = found.url, serverLabel = found.displayName) }
+            return refreshLibrary(silent = true)
+        } finally {
+            rediscovering = false
         }
     }
 
@@ -184,17 +216,22 @@ class TvMainController(
         if (url.isEmpty()) return
         scope.launch {
             onMessage("Syncing library...")
-            try {
+            val ok = try {
                 libraryRepo.triggerRescan(url)
-                val ok = refreshLibrary(silent = true)
-                if (ok) {
-                    val count = _state.value.movies.size
-                    onMessage("Synced $count titles")
-                } else {
-                    onMessage("Server unreachable")
-                }
+                refreshLibrary(silent = true)
             } catch (e: Exception) {
-                onMessage("Server unreachable")
+                false
+            }
+            if (ok) {
+                onMessage("Synced ${_state.value.movies.size} titles")
+                return@launch
+            }
+            // The current server did not answer: this button now also looks for a different one.
+            onMessage("Looking for a server...")
+            if (rediscoverServer()) {
+                onMessage("Connected to ${_state.value.serverLabel}")
+            } else {
+                onMessage("No server found. Start LocalFlix on your PC or phone.")
             }
         }
     }

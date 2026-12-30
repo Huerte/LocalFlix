@@ -23,6 +23,7 @@ Notable changes to LocalFlix. The format follows [Keep a Changelog](https://keep
 - Smoother browsing on low-end TVs
 
 ### Fixed
+- TV app: faster server reconnect when switching between phone and PC servers. It now checks every few seconds instead of every 40 seconds, starts searching after two missed pings, and the refresh button searches for another server when the current one stops answering.
 - TV app: **Start Over** begins at 0:00 again instead of continuing from the saved position.
 - TV app: the remote can reach every row of a long player menu, and focused icons stay visible.
 - Poster and subtitle search ignore tags such as "Tagalog" or "Dubbed" at the end of a movie name

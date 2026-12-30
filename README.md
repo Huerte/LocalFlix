@@ -33,8 +33,8 @@ A real TV app, made for the remote. Posters, continue watching, subtitles, audio
 
 <p align="center"><img src="docs/images/tv-home.png" alt="LocalFlix TV app: Home screen" width="860"></p>
 <p align="center">
-  <img src="docs/images/tv-library.png" alt="LocalFlix TV app: Library" width="425">
-  <img src="docs/images/tv-details.png" alt="LocalFlix TV app: a movie's page" width="425">
+  <img src="docs/images/tv-library.png" alt="LocalFlix TV app: Library" width="49%">
+  <img src="docs/images/tv-details.png" alt="LocalFlix TV app: a movie's page" width="49%">
 </p>
 
 ## Use a phone as the server

@@ -1,22 +1,22 @@
-# Makes a GitHub Release when pushing a version tag, for example:
-#   git tag v2.3.0
-#   git push origin v2.3.0
+# Makes a GitHub Release when pushing a version tag, or via workflow_dispatch on an existing tag:
+#   git tag v3.0.0
+#   git push origin v3.0.0
 #
-# The Release gets six files with fixed names, so the links in the README always work:
-#   LocalFlix-Windows-Setup.exe  the Windows installer (license page, install folder, shortcuts, bundled ffmpeg)
-#   LocalFlix-Windows.msi        the same app as an MSI, for managed PCs
+# The Release gets six files with fixed names, plus .sha256 checksums and build provenance attestations:
+#   LocalFlix-Windows-Setup.exe     the Windows installer (license page, install folder, shortcuts, bundled ffmpeg)
+#   LocalFlix-Windows.msi           the same app as an MSI, for managed PCs
 #   LocalFlix-Windows-Portable.zip  no installation: unzip and run LocalFlix.exe
-#   LocalFlix-Phone.apk    the Android phone-as-server app
-#   LocalFlix-TV.apk       the Android TV app
-#   LocalFlix-Server.zip   the Python CLI server (Linux, macOS, or Termux)
+#   LocalFlix-Phone.apk             the Android phone-as-server app
+#   LocalFlix-TV.apk                the Android TV app
+#   LocalFlix-Server.zip            the Python CLI server (Linux, macOS, or Termux)
 #
-# Subtitle keys for the TV, phone and Windows apps, as repository secrets. Without them online subtitle search has no key.
-#   OPENSUBTITLES_KEY   a key made for the public app, not your own
-#   SUBSOURCE_KEY
+# Repository secrets used:
+#   OPENSUBTITLES_KEY   public OpenSubtitles key
+#   SUBSOURCE_KEY       SubSource key
+#   VIRUSTOTAL_API_KEY  VirusTotal API v3 key for automated scanning and badge updates
 #
 # Signing: if the repository has these secrets, the APKs are signed with your key and update in place:
 #   LOCALFLIX_KEYSTORE_BASE64, LOCALFLIX_KEYSTORE_PASSWORD, LOCALFLIX_KEY_ALIAS, LOCALFLIX_KEY_PASSWORD
-# Without them the APKs are signed with a debug key (they install, but cannot update an older build).
 
 name: Release
 
@@ -24,16 +24,79 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to verify/scan (defaults to latest v* tag)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      assets_exist: ${{ steps.check.outputs.assets_exist }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve target tag
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+            if [ -z "$TAG" ]; then
+              TAG=$(git tag --list "v*" --sort=-creatordate | head -n 1)
+            fi
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "Error: Could not resolve a release tag."
+            exit 1
+          fi
+          echo "Resolved tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing release assets
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          ALL_FOUND=true
+          for f in \
+            LocalFlix-Windows-Setup.exe \
+            LocalFlix-Windows.msi \
+            LocalFlix-Windows-Portable.zip \
+            LocalFlix-Phone.apk \
+            LocalFlix-TV.apk \
+            LocalFlix-Server.zip; do
+            if ! echo "$ASSETS" | grep -qx "$f"; then
+              ALL_FOUND=false
+              break
+            fi
+          done
+          echo "Existing release has all 6 binaries: $ALL_FOUND"
+          echo "assets_exist=$ALL_FOUND" >> "$GITHUB_OUTPUT"
+
   server-zip:
+    needs: prepare
+    if: needs.prepare.outputs.assets_exist != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -42,7 +105,7 @@ jobs:
 
       - name: Verify git tag matches VERSION
         run: |
-          TAG="${{ github.ref_name }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
           VER=$(python -c "import sys; sys.path.insert(0, 'python-server'); from lf.core import VERSION; print(VERSION)")
           if [ "$TAG" != "v$VER" ]; then
             echo "Error: Git tag $TAG does not match lf.core VERSION v$VER"
@@ -73,12 +136,19 @@ jobs:
           find LocalFlix-Server -name "__pycache__" -type d -prune -exec rm -rf {} +
           zip -r LocalFlix-Server.zip LocalFlix-Server
 
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: LocalFlix-Server.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: server-zip
           path: LocalFlix-Server.zip
 
   apks:
+    needs: prepare
+    if: needs.prepare.outputs.assets_exist != 'true'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -92,6 +162,8 @@ jobs:
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -126,16 +198,25 @@ jobs:
           ./gradlew ${{ matrix.task }} -PpublicBuild --no-daemon
           cp "$GITHUB_WORKSPACE/${{ matrix.built }}" "$GITHUB_WORKSPACE/${{ matrix.name }}"
 
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ matrix.name }}
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}
 
   windows:
+    needs: prepare
+    if: needs.prepare.outputs.assets_exist != 'true'
     runs-on: windows-latest
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -177,6 +258,14 @@ jobs:
           Copy-Item "apps/windows/build/installer/LICENSE.txt" "$app/LICENSE.txt"
           Compress-Archive -Path $app -DestinationPath "LocalFlix-Windows-Portable.zip" -Force
 
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            LocalFlix-Windows-Setup.exe
+            LocalFlix-Windows.msi
+            LocalFlix-Windows-Portable.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: LocalFlix-Windows
@@ -186,19 +275,46 @@ jobs:
             LocalFlix-Windows-Portable.zip
 
   publish:
-    needs: [server-zip, apks, windows]
+    needs: [prepare, server-zip, apks, windows]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      (needs.prepare.outputs.assets_exist == 'true' ||
+       (needs.server-zip.result == 'success' && needs.apks.result == 'success' && needs.windows.result == 'success'))
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - uses: actions/download-artifact@v4
+      - name: Download newly built artifacts
+        if: needs.prepare.outputs.assets_exist != 'true'
+        uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      # The page text is the download table plus this version's part of CHANGELOG.md, and nothing else.
-      - name: Write the release text
+      - name: Download existing release binaries
+        if: needs.prepare.outputs.assets_exist == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          mkdir -p dist
+          for f in \
+            LocalFlix-Windows-Setup.exe \
+            LocalFlix-Windows.msi \
+            LocalFlix-Windows-Portable.zip \
+            LocalFlix-Phone.apk \
+            LocalFlix-TV.apk \
+            LocalFlix-Server.zip; do
+            gh release download "$TAG" --pattern "$f" --dir dist --clobber
+          done
+
+      - name: Write base release text
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           cat > notes.md <<'MD'
           ## Download
@@ -211,17 +327,19 @@ jobs:
           | Watch on an Android TV | [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) |
           | Run the Python CLI server (Linux / Termux) | [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) |
           MD
-          VER="${GITHUB_REF_NAME#v}"
+          VER="${TAG#v}"
           awk -v v="## [$VER]" 'index($0, v) == 1 { on = 1; print "\n## What\047s new in v" substr(v, 5, length(v) - 5); next } /^## \[/ { on = 0 } on' CHANGELOG.md >> notes.md
+
+      - name: Scan binaries with VirusTotal, generate SHA-256 checksums, and update badges branch
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: python3 .github/scripts/vt_scan_and_badges.py dist notes.md "$TAG"
 
       - name: Publish the Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/LocalFlix-Windows-Setup.exe
-            dist/LocalFlix-Windows.msi
-            dist/LocalFlix-Windows-Portable.zip
-            dist/LocalFlix-Phone.apk
-            dist/LocalFlix-TV.apk
-            dist/LocalFlix-Server.zip
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          files: dist/*
           body_path: notes.md

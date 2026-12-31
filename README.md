@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://github.com/Huerte/LocalFlix/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Huerte/LocalFlix?color=E50914"></a>
   <a href="https://github.com/Huerte/LocalFlix/actions/workflows/ci.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/Huerte/LocalFlix/ci.yml?branch=main"></a>
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal.json"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Android%20TV-blue">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Huerte/LocalFlix"></a>
 </p>
@@ -59,21 +60,21 @@ You need two things: something that **keeps the movies** (a Windows PC or an And
 
 **On a Windows PC or laptop**
 
-1. Download [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) and open it. Read the license, choose where to install, and click **Next** until it finishes. (Windows may say it does not know the publisher. Click **More info**, then **Run anyway**.)
+1. Download [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows Setup" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-setup.json" align="absmiddle"></a> and open it. Read the license, choose where to install, and click **Next** until it finishes. (Windows may say it does not know the publisher. Click **More info**, then **Run anyway**.)
 
-   No installation wanted? Download [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip), unzip it and run `LocalFlix.exe`. The license is in `LICENSE.txt` inside.
+   No installation wanted? Download [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows Portable" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-portable.json" align="absmiddle"></a>, unzip it and run `LocalFlix.exe`. The license is in `LICENSE.txt` inside.
 2. Open LocalFlix from the Start menu. Pick your movies folder, then click the red Play button. (`ffmpeg` is built in, and LocalFlix stays quietly in your system tray while you watch.)
 
-*(Prefer the Python command-line server for Linux or macOS? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) instead. On a PC managed by an office or school, ask for the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) version.)*
+*(Prefer the Python command-line server for Linux or macOS? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Server" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-server.json" align="absmiddle"></a> instead. On a PC managed by an office or school, ask for the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows MSI" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-msi.json" align="absmiddle"></a> version.)*
 
 **On an Android phone**
 
-1. Download [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) and open it. Allow installs from this source if asked.
+1. Download [LocalFlix-Phone.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Phone APK" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-phone.json" align="absmiddle"></a> and open it. Allow installs from this source if asked.
 2. Pick your movies folder, then tap the red Play button.
 
 ### 2. The TV app
 
-1. Download [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk).
+1. Download [LocalFlix-TV.apk](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal TV APK" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-tv.json" align="absmiddle"></a>.
 2. Install it on your Android TV (steps in the [TV app guide](docs/tv-app.md)).
 3. Open it. It finds the server on its own.
 

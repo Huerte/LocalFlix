@@ -80,6 +80,8 @@ You need two things: something that **keeps the movies** (a Windows PC or an And
 
 Every step in plain words, for people who have never done this: [Windows setup guide](docs/setup-guide.md) and [phone setup guide](docs/phone-server.md). Running from source, or a developer? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
 ## How to use it
 
 1. Start the server: click the red Play button in the Windows app, or tap it in the phone app.

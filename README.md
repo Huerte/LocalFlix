@@ -15,7 +15,7 @@
 <p align="center"><img src="docs/images/hero.png" alt="LocalFlix" width="860"></p>
 
 <p align="center">
-  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe"><img alt="Download for Windows" src="docs/images/badge-windows.svg" width="210" height="56"></a>
+  <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi"><img alt="Download for Windows" src="docs/images/badge-windows.svg" width="210" height="56"></a>
   <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Phone.apk"><img alt="Download for Android phone" src="docs/images/badge-phone.svg" width="210" height="56"></a>
   <a href="https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-TV.apk"><img alt="Download for Android TV" src="docs/images/badge-tv.svg" width="210" height="56"></a>
   <br/><br/>
@@ -60,12 +60,12 @@ You need two things: something that **keeps the movies** (a Windows PC or an And
 
 **On a Windows PC or laptop**
 
-1. Download [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows Setup" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-setup.json" align="absmiddle"></a> and open it. Read the license, choose where to install, and click **Next** until it finishes. (Windows may say it does not know the publisher. Click **More info**, then **Run anyway**.)
+1. Download [LocalFlix-Windows.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows MSI" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-msi.json" align="absmiddle"></a> and open it. Read the license, choose where to install, and click **Next** until it finishes. (Windows may say it does not know the publisher. Click **More info**, then **Run anyway**.)
 
    No installation wanted? Download [LocalFlix-Windows-Portable.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Portable.zip) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows Portable" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-portable.json" align="absmiddle"></a>, unzip it and run `LocalFlix.exe`. The license is in `LICENSE.txt` inside.
 2. Open LocalFlix from the Start menu. Pick your movies folder, then click the red Play button. (`ffmpeg` is built in, and LocalFlix stays quietly in your system tray while you watch.)
 
-*(Prefer the Python command-line server for Linux or macOS? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Server" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-server.json" align="absmiddle"></a> instead. On a PC managed by an office or school, ask for the [.msi](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows.msi) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows MSI" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-msi.json" align="absmiddle"></a> version.)*
+*(Prefer the `.exe` setup wrapper? Download [LocalFlix-Windows-Setup.exe](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Windows-Setup.exe) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Windows Setup" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-windows-setup.json" align="absmiddle"></a>. Prefer the Python command-line server for Linux or macOS? Download [LocalFlix-Server.zip](https://github.com/Huerte/LocalFlix/releases/latest/download/LocalFlix-Server.zip) <a href="https://github.com/Huerte/LocalFlix/releases/latest#security--verification"><img alt="VirusTotal Server" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Huerte/LocalFlix/badges/virustotal-server.json" align="absmiddle"></a> instead.)*
 
 **On an Android phone**
 

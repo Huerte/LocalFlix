@@ -258,6 +258,22 @@ jobs:
           Copy-Item "apps/windows/build/installer/LICENSE.txt" "$app/LICENSE.txt"
           Compress-Archive -Path $app -DestinationPath "LocalFlix-Windows-Portable.zip" -Force
 
+      - name: Sign Windows installers (optional, when WINDOWS_CERT_BASE64 secret is set)
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          CERT_PASS: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if (-not $env:CERT_B64) { Write-Output "No Windows signing cert configured; skipping Authenticode signing."; exit 0 }
+          $pfx = "$env:RUNNER_TEMP\windows-signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_B64))
+          $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1).FullName
+          if (-not $signtool) { throw "signtool.exe not found" }
+          foreach ($f in @("LocalFlix-Windows-Setup.exe", "LocalFlix-Windows.msi")) {
+            & $signtool sign /f $pfx /p $env:CERT_PASS /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed on $f" }
+          }
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
